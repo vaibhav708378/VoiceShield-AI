@@ -50,6 +50,11 @@ def decode_audio(data: bytes) -> DecodedAudio:
     except (RuntimeError, ValueError, sf.LibsndfileError) as exc:
         raise AudioInputError("The file is not a supported audio recording.") from exc
 
+    return prepare_audio_samples(samples, sample_rate)
+
+
+def prepare_audio_samples(samples: np.ndarray, sample_rate: int) -> DecodedAudio:
+    samples = np.asarray(samples, dtype=np.float32)
     if samples.ndim == 2:
         samples = samples.mean(axis=1)
     elif samples.ndim != 1:
@@ -95,6 +100,7 @@ class DeepfakeClassifier:
         self._pipeline_factory = pipeline_factory
         self._pipeline: Any | None = None
         self._lock = threading.Lock()
+        self._inference_lock = threading.Lock()
 
     def _get_pipeline(self) -> Any:
         if self._pipeline is not None:
@@ -124,13 +130,14 @@ class DeepfakeClassifier:
     def classify(self, audio: DecodedAudio) -> dict[str, Any]:
         started = time.perf_counter()
         try:
-            raw_scores = self._get_pipeline()(
-                {
-                    "raw": audio.samples,
-                    "sampling_rate": audio.sample_rate,
-                },
-                top_k=None,
-            )
+            with self._inference_lock:
+                raw_scores = self._get_pipeline()(
+                    {
+                        "raw": audio.samples,
+                        "sampling_rate": audio.sample_rate,
+                    },
+                    top_k=None,
+                )
         except ModelUnavailableError:
             raise
         except Exception as exc:

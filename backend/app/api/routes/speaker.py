@@ -10,6 +10,7 @@ from app.api.dependencies import get_current_user_id
 from app.core.config import settings
 from app.database.mongodb import db
 from app.services.biometrics_service import (
+    AudioInputError,
     BiometricEncryptionError,
     ModelUnavailableError,
     create_speaker_embedding,
@@ -79,6 +80,11 @@ async def enroll_speaker(
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Speaker enrollment is unavailable; no profile was created.",
+        ) from exc
+    except AudioInputError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
         ) from exc
 
     now = datetime.now(timezone.utc)
@@ -174,6 +180,11 @@ async def verify_speaker(
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Speaker verification is unavailable; no match was determined.",
+        ) from exc
+    except AudioInputError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
         ) from exc
     except BiometricEncryptionError as exc:
         raise HTTPException(

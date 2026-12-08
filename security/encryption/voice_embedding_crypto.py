@@ -1,3 +1,4 @@
+import math
 import json
 
 from cryptography.fernet import Fernet, InvalidToken
@@ -43,6 +44,7 @@ def decrypt_embedding(encrypted_embedding: str) -> list[float]:
             not isinstance(vector, list)
             or not vector
             or any(not isinstance(value, (int, float)) for value in vector)
+            or any(not math.isfinite(value) for value in vector)
         ):
             raise ValueError("Invalid embedding format.")
         return [float(value) for value in vector]

@@ -1,88 +1,76 @@
 import { useEffect, useState } from "react";
 import API from "../services/api";
 import AudioMonitor from "./AudioMonitor";
+import RealtimeMonitor from "./RealtimeMonitor";
 
-function Dashboard() {
+function Dashboard({ onLogout }) {
   const [user, setUser] = useState(null);
-  const [message, setMessage] = useState("Loading...");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    const token = localStorage.getItem("access_token");
-
-    if (!token) {
-      setMessage("You are not logged in.");
-      return;
-    }
-
-    API.get("/auth/me", {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    })
+    let active = true;
+    API.get("/auth/me")
       .then((response) => {
-        setUser(response.data);
-        setMessage("");
+        if (active) setUser(response.data);
       })
       .catch((error) => {
-        console.error(error);
-        setMessage("Session expired. Please login again.");
-        localStorage.removeItem("access_token");
+        if (!active) return;
+        if (error.response?.status === 401) {
+          onLogout();
+          return;
+        }
+        setError("Could not load your account. Check that the backend is running.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [onLogout]);
 
-  const handleLogout = () => {
-    localStorage.removeItem("access_token");
-    window.location.reload();
-  };
-
-  if (message) {
-    return <h2>{message}</h2>;
+  if (loading) {
+    return <main className="app-shell"><p>Loading account…</p></main>;
+  }
+  if (error) {
+    return (
+      <main className="app-shell">
+        <p className="error-message" role="alert">{error}</p>
+        <button className="secondary-button" onClick={onLogout}>Sign out</button>
+      </main>
+    );
   }
 
   return (
-    <div>
-      <h1>VoiceShield AI</h1>
-
-      <h2>Dashboard</h2>
-
-      {user && (
+    <main className="app-shell">
+      <header className="topbar">
         <div>
-          <h3>Welcome, {user.name} 👋</h3>
-
-          <p>
-            <strong>Email:</strong> {user.email}
-          </p>
-
-          <p>
-            <strong>User ID:</strong> {user.id}
-          </p>
-
-          <p>
-            <strong>Account Created:</strong>{" "}
-            {new Date(user.created_at).toLocaleString()}
+          <p className="eyebrow">VOICE SECURITY WORKSPACE</p>
+          <h1>VoiceShield <span>AI</span></h1>
+        </div>
+        <div className="account-actions">
+          <span className="muted">{user?.name}</span>
+          <button className="secondary-button" onClick={onLogout}>Sign out</button>
+        </div>
+      </header>
+      <section className="intro-panel">
+        <div>
+          <p className="eyebrow">ANALYSIS CONSOLE</p>
+          <h2>Understand the signal. Keep the limits visible.</h2>
+          <p className="muted">
+            Model scores are decision support only; an incomplete analysis is
+            shown as unknown, never as proof that a voice is safe.
           </p>
         </div>
-      )}
-
-      <hr />
-
-      <h2><AudioMonitor /></h2>
-
-      <p>
-        VoiceShield AI will analyze voice calls for:
-      </p>
-
-      <ul>
-        <li>🎙️ Speaker verification</li>
-        <li>🤖 AI-generated voice detection</li>
-        <li>🚨 Scam detection</li>
-        <li>🛡️ Risk analysis</li>
-      </ul>
-
-      <button onClick={handleLogout}>
-        Logout
-      </button>
-    </div>
+        <div className="status-pill"><span /> Local analysis</div>
+      </section>
+      <AudioMonitor />
+      <RealtimeMonitor />
+      <footer className="site-footer">
+        Signed in as {user?.email}. Recordings are not kept; history is opt-in.
+      </footer>
+    </main>
   );
 }
 

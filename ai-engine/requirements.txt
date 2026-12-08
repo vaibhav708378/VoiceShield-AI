@@ -1,7 +1,9 @@
 
 transformers
 torch
+torchaudio
 safetensors
 soundfile
 numpy
 scipy
+speechbrain

@@ -7,6 +7,8 @@ from inference.audio_analysis import (  # noqa: E402
     ModelUnavailableError,
     analyze_audio_bytes,
     decode_audio,
+    default_classifier,
+    prepare_audio_samples,
 )
 from inference.scam_analysis import default_scam_analyzer  # noqa: E402
 from risk_calculator import calculate_risk  # noqa: E402
@@ -63,8 +65,29 @@ def analyze_recording(
     }
 
 
+def analyze_stream_window(samples: Any, sample_rate: int) -> dict[str, Any]:
+    decoded = prepare_audio_samples(samples, sample_rate)
+    deepfake = default_classifier.classify(decoded)
+    deepfake["audio"] = {
+        "duration_seconds": round(decoded.duration_seconds, 3),
+        "sample_rate": decoded.sample_rate,
+    }
+    speaker = {"status": "not_requested"}
+    scam = {"status": "not_requested"}
+    return {
+        "signals": {
+            "deepfake": deepfake,
+            "speaker": speaker,
+            "scam": scam,
+        },
+        "risk": calculate_risk(deepfake, speaker, scam),
+        "retention": "audio_not_stored",
+    }
+
+
 __all__ = [
     "AudioInputError",
     "ModelUnavailableError",
     "analyze_recording",
+    "analyze_stream_window",
 ]
