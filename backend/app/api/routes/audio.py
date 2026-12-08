@@ -2,6 +2,7 @@ import logging
 from datetime import datetime, timezone
 from typing import Any
 
+from bson import ObjectId
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from starlette.concurrency import run_in_threadpool
 
@@ -33,6 +34,8 @@ async def analyze_audio(
     audio: UploadFile = File(...),
     consent: bool = Form(...),
     save_history: bool = Form(False),
+    include_scam_analysis: bool = Form(False),
+    speaker_profile_id: str | None = Form(None),
     user_id: str = Depends(get_current_user_id),
 ) -> dict[str, Any]:
     if not consent:
@@ -62,8 +65,42 @@ async def analyze_audio(
             detail="The audio file exceeds the upload size limit.",
         )
 
+    encrypted_speaker_embedding = None
+    if speaker_profile_id:
+        if not ObjectId.is_valid(speaker_profile_id):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid speaker profile ID.",
+            )
+        try:
+            profile = await run_in_threadpool(
+                db.speaker_profiles.find_one,
+                {
+                    "_id": ObjectId(speaker_profile_id),
+                    "user_id": user_id,
+                },
+                {"encrypted_embedding": 1},
+            )
+        except Exception as exc:
+            logger.exception("Could not load speaker profile")
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Speaker profile is temporarily unavailable.",
+            ) from exc
+        if profile is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Speaker profile not found.",
+            )
+        encrypted_speaker_embedding = profile["encrypted_embedding"]
+
     try:
-        result = await run_in_threadpool(analyze_recording, audio_data)
+        result = await run_in_threadpool(
+            analyze_recording,
+            audio_data,
+            include_scam_analysis,
+            encrypted_speaker_embedding,
+        )
     except AudioInputError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -82,7 +119,14 @@ async def analyze_audio(
         document = {
             "user_id": user_id,
             "created_at": now,
-            "signals": result["signals"],
+            "signals": {
+                name: {
+                    key: value
+                    for key, value in signal.items()
+                    if key != "transcript"
+                }
+                for name, signal in result["signals"].items()
+            },
             "risk": result["risk"],
             "audio": result["signals"]["deepfake"]["audio"],
             "consent_recorded": now,

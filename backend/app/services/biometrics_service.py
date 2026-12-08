@@ -6,6 +6,7 @@ from security.encryption.voice_embedding_crypto import (
     BiometricEncryptionError,
     decrypt_embedding,
     encrypt_embedding,
+    validate_encryption_configuration,
 )
 
 from inference.audio_analysis import AudioInputError, ModelUnavailableError, decode_audio
@@ -22,6 +23,10 @@ def create_speaker_embedding(audio_data: bytes) -> list[float]:
 
 def encrypt_speaker_embedding(embedding: list[float]) -> str:
     return encrypt_embedding(embedding)
+
+
+def validate_embedding_encryption() -> None:
+    validate_encryption_configuration()
 
 
 def verify_speaker_embedding(
@@ -64,5 +69,6 @@ __all__ = [
     "ModelUnavailableError",
     "create_speaker_embedding",
     "encrypt_speaker_embedding",
+    "validate_embedding_encryption",
     "verify_speaker_embedding",
 ]

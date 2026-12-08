@@ -23,6 +23,10 @@ def _fernet() -> Fernet:
         ) from exc
 
 
+def validate_encryption_configuration() -> None:
+    _fernet()
+
+
 def encrypt_embedding(embedding: list[float]) -> str:
     try:
         encoded = json.dumps(embedding, allow_nan=False).encode("utf-8")

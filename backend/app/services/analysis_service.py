@@ -12,6 +12,7 @@ from inference.scam_analysis import default_scam_analyzer  # noqa: E402
 from risk_calculator import calculate_risk  # noqa: E402
 
 from app.services.biometrics_service import verify_speaker_embedding
+from security.encryption.voice_embedding_crypto import BiometricEncryptionError
 
 
 def analyze_recording(
@@ -29,7 +30,7 @@ def analyze_recording(
                 audio_data,
                 encrypted_speaker_embedding,
             )
-        except ModelUnavailableError:
+        except (BiometricEncryptionError, ModelUnavailableError):
             speaker = {
                 "status": "unavailable",
                 "match": None,
