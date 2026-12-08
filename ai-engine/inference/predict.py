@@ -1,4 +1,3 @@
-
 import math
 import sys
 from pathlib import Path
@@ -12,19 +11,21 @@ MODEL_ID = "Vansh180/deepfake-audio-wav2vec2"
 MODEL_SAMPLE_RATE = 16_000
 
 
-def predict_audio(audio_path: str) -> None:
+def predict_audio(audio_path: str) -> bool:
     path = Path(audio_path)
 
     if not path.is_file():
-        print(f"ERROR: Audio file not found: {path}")
-        return
+        print(f"ERROR: Audio file not found: {path}", file=sys.stderr)
+        return False
 
     try:
         audio, sample_rate = sf.read(path, dtype="float32")
         if audio.ndim == 2:
             audio = audio.mean(axis=1)
         elif audio.ndim != 1:
-            raise ValueError(f"Expected mono or multichannel audio, got {audio.ndim} dimensions")
+            raise ValueError(
+                f"Expected mono or multichannel audio, got {audio.ndim} dimensions"
+            )
 
         if sample_rate != MODEL_SAMPLE_RATE:
             divisor = math.gcd(sample_rate, MODEL_SAMPLE_RATE)
@@ -57,9 +58,14 @@ def predict_audio(audio_path: str) -> None:
             "\nNote: scores are model outputs, not verified "
             "probabilities of fraud or voice cloning."
         )
+        return True
 
     except Exception as exc:
-        print(f"Model loading or inference failed: {type(exc).__name__}: {exc}")
+        print(
+            f"Model loading or inference failed: {type(exc).__name__}: {exc}",
+            file=sys.stderr,
+        )
+        return False
 
 
 if __name__ == "__main__":
@@ -69,4 +75,5 @@ if __name__ == "__main__":
         )
         raise SystemExit(1)
 
-    predict_audio(sys.argv[1])
+    if not predict_audio(sys.argv[1]):
+        raise SystemExit(1)
