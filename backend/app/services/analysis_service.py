@@ -1,0 +1,66 @@
+from typing import Any
+
+from app.services.engine_paths import AI_ENGINE_DIR
+
+from inference.audio_analysis import (  # noqa: E402
+    AudioInputError,
+    ModelUnavailableError,
+    analyze_audio_bytes,
+    decode_audio,
+)
+from inference.scam_analysis import default_scam_analyzer  # noqa: E402
+from risk_calculator import calculate_risk  # noqa: E402
+
+from app.services.biometrics_service import verify_speaker_embedding
+
+
+def analyze_recording(
+    audio_data: bytes,
+    include_scam_analysis: bool = False,
+    encrypted_speaker_embedding: str | None = None,
+) -> dict[str, Any]:
+    deepfake = analyze_audio_bytes(audio_data)
+    speaker = {"status": "not_requested"}
+    scam = {"status": "not_requested"}
+
+    if encrypted_speaker_embedding:
+        try:
+            speaker = verify_speaker_embedding(
+                audio_data,
+                encrypted_speaker_embedding,
+            )
+        except ModelUnavailableError:
+            speaker = {
+                "status": "unavailable",
+                "match": None,
+                "explanation": "Speaker verification could not be completed.",
+            }
+
+    if include_scam_analysis:
+        try:
+            scam = default_scam_analyzer.analyze(decode_audio(audio_data))
+        except ModelUnavailableError:
+            scam = {
+                "status": "unavailable",
+                "indicator_score": None,
+                "explanation": "Speech-to-text analysis could not be completed.",
+            }
+
+    risk = calculate_risk(deepfake, speaker, scam)
+
+    return {
+        "signals": {
+            "deepfake": deepfake,
+            "speaker": speaker,
+            "scam": scam,
+        },
+        "risk": risk,
+        "retention": "audio_not_stored",
+    }
+
+
+__all__ = [
+    "AudioInputError",
+    "ModelUnavailableError",
+    "analyze_recording",
+]

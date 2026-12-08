@@ -1,6 +1,4 @@
-from fastapi import APIRouter, HTTPException, Depends
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.models.user import UserCreate, UserLogin
 from app.services.auth_service import (
@@ -10,7 +8,8 @@ from app.services.auth_service import (
     verify_access_token
 )
 from app.database.mongodb import db
-
+from app.api.dependencies import get_current_user_id
+from app.core.config import settings
 
 
 router = APIRouter(
@@ -19,12 +18,9 @@ router = APIRouter(
 )
 
 
-security = HTTPBearer()
-
-
 @router.post("/register")
 def register(user: UserCreate):
-
+    settings.require_secret_key()
     user_id = register_user(
         user.name,
         user.email,
@@ -45,7 +41,7 @@ def register(user: UserCreate):
 
 @router.post("/login")
 def login(user: UserLogin):
-
+    settings.require_secret_key()
     existing_user = authenticate_user(
         user.email,
         user.password
@@ -69,29 +65,25 @@ def login(user: UserLogin):
 
 
 @router.get("/me")
-def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security)
-):
-
-    token = credentials.credentials
-
-    user_id = verify_access_token(token)
-
-    if not user_id:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid or expired token"
-        )
-
+def get_current_user(user_id: str = Depends(get_current_user_id)):
     from bson import ObjectId
 
-    user = db.users.find_one({
-        "_id": ObjectId(user_id)
-    })
+    if not ObjectId.is_valid(user_id):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid access token.",
+        )
+    try:
+        user = db.users.find_one({"_id": ObjectId(user_id)})
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="User profile is temporarily unavailable.",
+        ) from exc
 
     if not user:
         raise HTTPException(
-            status_code=404,
+            status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found"
         )
 

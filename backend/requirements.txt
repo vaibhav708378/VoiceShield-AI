@@ -3,3 +3,11 @@ uvicorn[standard]
 pymongo
 python-dotenv
 pydantic
+python-jose[cryptography]
+passlib[bcrypt]
+email-validator
+python-multipart
+numpy
+scipy
+soundfile
+cryptography

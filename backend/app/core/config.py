@@ -15,6 +15,8 @@ class Settings:
     DATABASE_NAME = os.getenv("DATABASE_NAME", "voiceshield_ai")
     SECRET_KEY = os.getenv("SECRET_KEY")
     MAX_AUDIO_UPLOAD_BYTES = int(os.getenv("MAX_AUDIO_UPLOAD_BYTES", "10485760"))
+    VOICE_EMBEDDING_KEY = os.getenv("VOICE_EMBEDDING_KEY")
+    SPEAKER_MATCH_THRESHOLD = os.getenv("SPEAKER_MATCH_THRESHOLD")
     CORS_ORIGINS = [
         origin.strip()
         for origin in os.getenv(
@@ -30,6 +32,18 @@ class Settings:
                 "Set SECRET_KEY to a randomly generated value of at least 32 characters."
             )
         return cls.SECRET_KEY
+
+    @classmethod
+    def speaker_match_threshold(cls) -> float | None:
+        if not cls.SPEAKER_MATCH_THRESHOLD:
+            return None
+        try:
+            threshold = float(cls.SPEAKER_MATCH_THRESHOLD)
+        except ValueError as exc:
+            raise RuntimeError("SPEAKER_MATCH_THRESHOLD must be a number from 0 to 1.") from exc
+        if not 0 <= threshold <= 1:
+            raise RuntimeError("SPEAKER_MATCH_THRESHOLD must be a number from 0 to 1.")
+        return threshold
 
 
 settings = Settings()
