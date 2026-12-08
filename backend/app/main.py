@@ -1,9 +1,12 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.database.mongodb import db
 from app.api.routes.auth import router as auth_router
 from app.realtime.websocket import router as websocket_router
+from app.api.routes.audio import router as audio_router
+from app.core.config import settings
 
 
 app = FastAPI(
@@ -16,16 +19,14 @@ app = FastAPI(
 # CORS configuration
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=settings.CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 app.include_router(auth_router)
+app.include_router(audio_router)
 app.include_router(websocket_router)
 
 
@@ -40,16 +41,15 @@ def home():
 def health():
     try:
         db.command("ping")
-
         return {
             "status": "healthy",
             "database": "connected"
         }
-
-    except Exception as e:
-
-        return {
+    except Exception:
+        return JSONResponse(
+            status_code=503,
+            content={
             "status": "unhealthy",
-            "database": "not connected",
-            "error": str(e)
-        }
+            "database": "unavailable",
+            },
+        )

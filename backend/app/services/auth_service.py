@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from passlib.context import CryptContext
 from jose import jwt, JWTError
@@ -22,7 +22,7 @@ def verify_password(password: str, hashed_password: str):
 
 
 def create_access_token(user_id: str):
-    expire = datetime.utcnow() + timedelta(hours=24)
+    expire = datetime.now(timezone.utc) + timedelta(hours=24)
 
     payload = {
         "user_id": user_id,
@@ -31,16 +31,16 @@ def create_access_token(user_id: str):
 
     return jwt.encode(
         payload,
-        settings.SECRET_KEY,
+        settings.require_secret_key(),
         algorithm="HS256"
     )
 
 
 def verify_access_token(token: str):
     try:
-        payload = payload = jwt.decode(
+        payload = jwt.decode(
             token,
-            settings.SECRET_KEY,
+            settings.require_secret_key(),
             algorithms=["HS256"]
         )
 
@@ -51,11 +51,12 @@ def verify_access_token(token: str):
 
         return user_id
 
-    except JWTError:
+    except (JWTError, RuntimeError):
         return None
 
 
 def register_user(name: str, email: str, password: str):
+    email = email.strip().lower()
     existing_user = db.users.find_one({"email": email})
 
     if existing_user:
@@ -65,7 +66,7 @@ def register_user(name: str, email: str, password: str):
         "name": name,
         "email": email,
         "password": hash_password(password),
-        "created_at": datetime.utcnow()
+        "created_at": datetime.now(timezone.utc)
     }
 
     result = db.users.insert_one(user)
@@ -74,6 +75,7 @@ def register_user(name: str, email: str, password: str):
 
 
 def authenticate_user(email: str, password: str):
+    email = email.strip().lower()
     user = db.users.find_one({"email": email})
 
     if not user:
