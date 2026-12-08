@@ -1,6 +1,8 @@
 import sys
 import unittest
 from pathlib import Path
+from datetime import datetime, timezone
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -9,6 +11,7 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT_DIR / "backend"))
 
 from app.api.dependencies import get_current_user_id  # noqa: E402
+from app.api.routes.audio import _history_document  # noqa: E402
 from app.main import app  # noqa: E402
 from app.services.analysis_service import AudioInputError, ModelUnavailableError  # noqa: E402
 
@@ -79,6 +82,29 @@ class AudioApiTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 503)
         self.assertNotIn("signals", response.json())
+
+    def test_opted_in_history_omits_transcript_and_raw_audio(self):
+        result = {
+            "signals": {
+                "deepfake": {
+                    "status": "available",
+                    "audio": {"duration_seconds": 1.0, "sample_rate": 16000},
+                },
+                "speaker": {"status": "not_requested"},
+                "scam": {
+                    "status": "available",
+                    "transcript": "private spoken text",
+                    "indicator_score": 30,
+                },
+            },
+            "risk": {"status": "incomplete", "risk_level": "unknown"},
+        }
+
+        document = _history_document(result, "user-a", datetime.now(timezone.utc))
+
+        self.assertNotIn("transcript", document["signals"]["scam"])
+        self.assertNotIn("audio_data", document)
+        self.assertNotIn("private spoken text", str(document))
 
     def test_analysis_requires_authentication(self):
         app.dependency_overrides.clear()

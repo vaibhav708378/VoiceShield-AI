@@ -29,6 +29,28 @@ def _serialize_history(document: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _history_document(
+    result: dict[str, Any],
+    user_id: str,
+    created_at: datetime,
+) -> dict[str, Any]:
+    return {
+        "user_id": user_id,
+        "created_at": created_at,
+        "signals": {
+            name: {
+                key: value
+                for key, value in signal.items()
+                if key != "transcript"
+            }
+            for name, signal in result["signals"].items()
+        },
+        "risk": result["risk"],
+        "audio": result["signals"]["deepfake"]["audio"],
+        "consent_recorded": created_at,
+    }
+
+
 @router.post("/analyze")
 async def analyze_audio(
     audio: UploadFile = File(...),
@@ -116,21 +138,7 @@ async def analyze_audio(
     result["history_saved"] = False
     if save_history:
         now = datetime.now(timezone.utc)
-        document = {
-            "user_id": user_id,
-            "created_at": now,
-            "signals": {
-                name: {
-                    key: value
-                    for key, value in signal.items()
-                    if key != "transcript"
-                }
-                for name, signal in result["signals"].items()
-            },
-            "risk": result["risk"],
-            "audio": result["signals"]["deepfake"]["audio"],
-            "consent_recorded": now,
-        }
+        document = _history_document(result, user_id, now)
         try:
             inserted = db.analysis_history.insert_one(document)
         except Exception as exc:

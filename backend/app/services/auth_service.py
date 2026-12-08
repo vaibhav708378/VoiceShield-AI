@@ -2,14 +2,15 @@ from datetime import datetime, timedelta, timezone
 
 from passlib.context import CryptContext
 from jose import jwt, JWTError
+from pymongo.errors import DuplicateKeyError
 
 from app.database.mongodb import db
 from app.core.config import settings
 
 
 pwd_context = CryptContext(
-    schemes=["bcrypt"],
-    deprecated="auto"
+    schemes=["argon2", "bcrypt"],
+    deprecated=["bcrypt"],
 )
 
 
@@ -57,6 +58,7 @@ def verify_access_token(token: str):
 
 def register_user(name: str, email: str, password: str):
     email = email.strip().lower()
+    db.users.create_index("email", unique=True)
     existing_user = db.users.find_one({"email": email})
 
     if existing_user:
@@ -69,7 +71,10 @@ def register_user(name: str, email: str, password: str):
         "created_at": datetime.now(timezone.utc)
     }
 
-    result = db.users.insert_one(user)
+    try:
+        result = db.users.insert_one(user)
+    except DuplicateKeyError:
+        return None
 
     return str(result.inserted_id)
 

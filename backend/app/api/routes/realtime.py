@@ -9,7 +9,7 @@ router = APIRouter(prefix="/api/realtime", tags=["Real-time audio"])
 @router.post("/ticket")
 def issue_realtime_ticket(
     user_id: str = Depends(get_current_user_id),
-) -> dict[str, str]:
+) -> dict[str, str | int]:
     try:
         ticket = create_realtime_ticket(user_id)
     except RuntimeError as exc:

@@ -15,6 +15,9 @@ from inference.speaker_verification import (
     default_speaker_embedder,
 )
 
+if not AI_ENGINE_DIR.is_dir():
+    raise RuntimeError("The AI engine directory is missing.")
+
 
 def create_speaker_embedding(audio_data: bytes) -> list[float]:
     decoded = decode_audio(audio_data)

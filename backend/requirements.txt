@@ -4,7 +4,7 @@ pymongo
 python-dotenv
 pydantic
 python-jose[cryptography]
-passlib[bcrypt]
+passlib[argon2]
 email-validator
 python-multipart
 numpy

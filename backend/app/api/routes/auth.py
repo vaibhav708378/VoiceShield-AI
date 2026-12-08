@@ -20,7 +20,13 @@ router = APIRouter(
 
 @router.post("/register")
 def register(user: UserCreate):
-    settings.require_secret_key()
+    try:
+        settings.require_secret_key()
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Authentication is not configured on this server.",
+        ) from exc
     user_id = register_user(
         user.name,
         user.email,
@@ -41,7 +47,13 @@ def register(user: UserCreate):
 
 @router.post("/login")
 def login(user: UserLogin):
-    settings.require_secret_key()
+    try:
+        settings.require_secret_key()
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Authentication is not configured on this server.",
+        ) from exc
     existing_user = authenticate_user(
         user.email,
         user.password

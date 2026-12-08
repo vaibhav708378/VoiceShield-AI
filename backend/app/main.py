@@ -7,6 +7,7 @@ from app.api.routes.auth import router as auth_router
 from app.realtime.websocket import router as websocket_router
 from app.api.routes.audio import router as audio_router
 from app.api.routes.speaker import router as speaker_router
+from app.api.routes.realtime import router as realtime_router
 from app.core.config import settings
 
 
@@ -29,6 +30,7 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(audio_router)
 app.include_router(speaker_router)
+app.include_router(realtime_router)
 app.include_router(websocket_router)
 
 

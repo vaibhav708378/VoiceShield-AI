@@ -3,15 +3,15 @@ import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 
 function App() {
-  const [token, setToken] = useState(() => localStorage.getItem("access_token"));
+  const [token, setToken] = useState(() => sessionStorage.getItem("access_token"));
 
   const handleAuthenticated = useCallback((accessToken) => {
-    localStorage.setItem("access_token", accessToken);
+    sessionStorage.setItem("access_token", accessToken);
     setToken(accessToken);
   }, []);
 
   const handleLogout = useCallback(() => {
-    localStorage.removeItem("access_token");
+    sessionStorage.removeItem("access_token");
     setToken(null);
   }, []);
 

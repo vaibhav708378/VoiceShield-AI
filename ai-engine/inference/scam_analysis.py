@@ -7,7 +7,7 @@ from typing import Any, Callable
 
 from inference.audio_analysis import DecodedAudio, ModelUnavailableError
 
-ASR_MODEL_ID = os.getenv("VOICE_ASR_MODEL_ID", "openai/whisper-tiny.en")
+ASR_MODEL_ID = os.getenv("VOICE_ASR_MODEL_ID", "openai/whisper-tiny")
 
 INDICATOR_GROUPS = {
     "urgent_payment": (

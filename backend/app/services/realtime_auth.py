@@ -1,34 +1,39 @@
+import hashlib
 import secrets
-import threading
-import time
+from datetime import datetime, timedelta, timezone
+
+from app.database.mongodb import db
 
 TICKET_TTL_SECONDS = 45
-MAX_PENDING_TICKETS = 4096
 
-_tickets: dict[str, tuple[str, float]] = {}
-_tickets_lock = threading.Lock()
+
+def _ticket_id(ticket: str) -> str:
+    return hashlib.sha256(ticket.encode("utf-8")).hexdigest()
 
 
 def create_realtime_ticket(user_id: str) -> str:
-    now = time.monotonic()
-    with _tickets_lock:
-        expired = [
-            ticket for ticket, (_, expiry) in _tickets.items() if expiry <= now
-        ]
-        for ticket in expired:
-            del _tickets[ticket]
-        if len(_tickets) >= MAX_PENDING_TICKETS:
-            raise RuntimeError("Too many pending real-time connections.")
-
-        ticket = secrets.token_urlsafe(32)
-        _tickets[ticket] = (user_id, now + TICKET_TTL_SECONDS)
-        return ticket
+    ticket = secrets.token_urlsafe(32)
+    expires_at = datetime.now(timezone.utc) + timedelta(seconds=TICKET_TTL_SECONDS)
+    db.realtime_tickets.create_index("expires_at", expireAfterSeconds=0)
+    db.realtime_tickets.insert_one(
+        {
+            "_id": _ticket_id(ticket),
+            "user_id": user_id,
+            "expires_at": expires_at,
+        }
+    )
+    return ticket
 
 
 def consume_realtime_ticket(ticket: str) -> str | None:
-    now = time.monotonic()
-    with _tickets_lock:
-        record = _tickets.pop(ticket, None)
-    if record is None or record[1] <= now:
+    if not ticket or len(ticket) > 128:
         return None
-    return record[0]
+    record = db.realtime_tickets.find_one_and_delete(
+        {
+            "_id": _ticket_id(ticket),
+            "expires_at": {"$gt": datetime.now(timezone.utc)},
+        }
+    )
+    if record is None:
+        return None
+    return str(record["user_id"])
