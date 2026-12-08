@@ -65,7 +65,8 @@ available. Optional transcript text is returned only in this response. If
 Errors include 400 for missing consent, 413 for an oversized upload, 415 for
 an unsupported media type, 422 for invalid audio, 404 for an unknown/unowned
 speaker profile, and 503 when the required classifier or infrastructure is
-unavailable.
+unavailable. Speaker profiles created with a different embedding model return
+409 and must be re-enrolled.
 
 ### History and alerts
 
@@ -98,7 +99,11 @@ is not proof of identity.
 Returns an opaque ticket and `expires_in_seconds: 45`. The ticket is
 single-use. It must not be logged or persisted by the client.
 
-### WebSocket `/ws/audio?ticket=<ticket>`
+### WebSocket `/ws/audio`
+
+Offer `voiceshield` and the ticket returned by the REST endpoint as the
+WebSocket `Sec-WebSocket-Protocol` values, in that order. The server selects
+`voiceshield`; the ticket is not placed in the URL.
 
 After connecting, send this text control message:
 
@@ -116,6 +121,7 @@ little-endian signed 16-bit PCM as binary messages, with each chunk no larger
 than 64 KiB. Results are returned in `analysis` messages for three-second
 windows. Send `{"type":"finish"}` to analyze a sufficiently long final
 partial window and receive `complete`. The stream limit is five minutes.
+The connection closes after 30 seconds without a client message.
 Audio is not persisted; speaker verification and ASR are not run in this mode.
 
 WebSocket errors use structured messages when possible and close codes for

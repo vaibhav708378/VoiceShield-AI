@@ -25,6 +25,9 @@ class Settings:
         if origin.strip()
     ]
 
+    if MAX_AUDIO_UPLOAD_BYTES <= 0:
+        raise RuntimeError("MAX_AUDIO_UPLOAD_BYTES must be a positive integer.")
+
     @classmethod
     def require_secret_key(cls) -> str:
         if not cls.SECRET_KEY or len(cls.SECRET_KEY) < 32:

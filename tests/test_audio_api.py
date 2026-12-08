@@ -2,7 +2,6 @@ import sys
 import unittest
 from pathlib import Path
 from datetime import datetime, timezone
-from types import SimpleNamespace
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient

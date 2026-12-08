@@ -19,7 +19,11 @@ def calculate_risk(
 
     if deepfake.get("status") == "available":
         fake_score = deepfake.get("scores", {}).get("fake")
-        if isinstance(fake_score, (int, float)) and 0 <= fake_score <= 1:
+        if (
+            isinstance(fake_score, (int, float))
+            and not isinstance(fake_score, bool)
+            and 0 <= fake_score <= 1
+        ):
             contributions["deepfake"] = {
                 "weight": WEIGHTS["deepfake"],
                 "indicator": float(fake_score),
@@ -46,7 +50,11 @@ def calculate_risk(
 
     if scam.get("status") == "available":
         indicator_score = scam.get("indicator_score")
-        if isinstance(indicator_score, (int, float)) and 0 <= indicator_score <= 100:
+        if (
+            isinstance(indicator_score, (int, float))
+            and not isinstance(indicator_score, bool)
+            and 0 <= indicator_score <= 100
+        ):
             contributions["scam"] = {
                 "weight": WEIGHTS["scam"],
                 "indicator": float(indicator_score) / 100,

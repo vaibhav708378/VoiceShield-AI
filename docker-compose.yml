@@ -34,6 +34,8 @@ services:
       MAX_AUDIO_UPLOAD_BYTES: ${MAX_AUDIO_UPLOAD_BYTES:-10485760}
     ports:
       - "127.0.0.1:8000:8000"
+    volumes:
+      - huggingface_cache:/home/voiceshield/.cache/huggingface
     depends_on:
       mongodb:
         condition: service_healthy
@@ -50,3 +52,4 @@ services:
 
 volumes:
   mongodb_data:
+  huggingface_cache:

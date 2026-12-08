@@ -54,7 +54,12 @@ def verify_speaker_embedding(
     decoded = decode_audio(audio_data)
     current_embedding = default_speaker_embedder.embed(decoded)
     reference_embedding = decrypt_embedding(encrypted_reference)
-    similarity = cosine_similarity(current_embedding, reference_embedding)
+    try:
+        similarity = cosine_similarity(current_embedding, reference_embedding)
+    except ValueError as exc:
+        raise BiometricEncryptionError(
+            "The stored speaker embedding is invalid; re-enroll this profile."
+        ) from exc
     threshold = settings.speaker_match_threshold()
 
     if threshold is None:

@@ -1,4 +1,4 @@
- # System architecture
+# System architecture
 
 VoiceShield AI is a local-development web application made up of a React/Vite
 client, a FastAPI service, MongoDB, and separately loaded inference models.
@@ -59,8 +59,9 @@ documents. Database backup, access, and retention are operator responsibilities.
 ## Real-time protocol
 
 The REST API issues a random, 45-second, single-use ticket after authentication.
-Only the ticket digest is stored. The client presents the ticket at
-`/ws/audio`, then sends a JSON start control message containing explicit
+Only the ticket digest is stored. The client presents the ticket as the
+second WebSocket subprotocol (after `voiceshield`) to avoid putting it in the
+URL, then sends a JSON start control message containing explicit
 consent, `pcm_s16le`, and a supported sample rate. Binary little-endian 16-bit
 PCM is accumulated into three-second windows, analyzed, and discarded. A
 finish message analyzes a sufficiently long final window and closes the

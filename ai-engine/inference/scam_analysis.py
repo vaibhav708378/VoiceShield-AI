@@ -114,7 +114,11 @@ class ScamAnalyzer:
                 "Speech-to-text failed while analyzing the audio."
             ) from exc
 
-        text = str(transcription.get("text", "")).strip()
+        if not isinstance(transcription, dict) or "text" not in transcription:
+            raise ModelUnavailableError(
+                "The speech-to-text model returned an unsupported result."
+            )
+        text = str(transcription["text"]).strip()
         return {
             **classify_transcript(text),
             "transcript": text,

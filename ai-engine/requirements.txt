@@ -1,5 +1,5 @@
 
-transformers
+transformers>=4.56.2,<4.57
 torch
 torchaudio
 safetensors

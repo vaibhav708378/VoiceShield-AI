@@ -35,6 +35,16 @@ class RiskCalculatorTests(unittest.TestCase):
             {"deepfake", "speaker", "scam"},
         )
 
+    def test_boolean_model_score_is_not_treated_as_numeric_evidence(self):
+        result = calculate_risk(
+            {"status": "available", "scores": {"fake": True}},
+            {"status": "not_requested"},
+            {"status": "not_requested"},
+        )
+
+        self.assertEqual(result["risk_level"], "unknown")
+        self.assertIn("deepfake", result["coverage"]["missing_or_unavailable"])
+
 
 if __name__ == "__main__":
     unittest.main()

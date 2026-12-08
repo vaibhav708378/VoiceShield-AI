@@ -59,8 +59,9 @@ From the repository root, copy `.env.example` to `.env`. Set unique values for
 values in PowerShell:
 
 ```powershell
+Copy-Item .env.example .env
 python -c "import secrets; print(secrets.token_urlsafe(48))"
-python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+python -c "import base64,secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
 ```
 
 Copy the second value into `VOICE_EMBEDDING_KEY` only if you intend to enroll
@@ -78,13 +79,18 @@ Open `http://localhost:5173`. The API is at `http://localhost:8000`; Swagger
 documentation is at `/docs` and health is at `/health`. Stop with
 `Ctrl+C`, or run `docker compose down` from another terminal. MongoDB data is
 kept in the named `mongodb_data` volume; deleting that volume deletes stored
-accounts and summaries.
+accounts and summaries. Downloaded model files are kept in the
+`huggingface_cache` volume.
 
 ## Run locally
 
-Prerequisites: Python 3.13, Node.js/npm, and MongoDB. Configure `backend/.env`
-using `backend/.env.example`; provide a strong `SECRET_KEY`. For speaker
-enrollment also set a generated Fernet `VOICE_EMBEDDING_KEY`.
+Prerequisites: Python 3.13 or later, Node.js/npm, and MongoDB. Configure
+`backend/.env` using `backend/.env.example`; provide a strong `SECRET_KEY`.
+For speaker enrollment also set a generated Fernet `VOICE_EMBEDDING_KEY`.
+
+```powershell
+Copy-Item .\backend\.env.example .\backend\.env
+```
 
 In PowerShell, from the repository root:
 
@@ -94,6 +100,9 @@ python -m venv .venv
 python -m pip install -r .\ai-engine\requirements.txt
 python -m pip install -r .\backend\requirements.txt
 ```
+
+In VS Code, select `.venv` as the Python interpreter if it is not selected
+automatically.
 
 Start the backend in one terminal:
 
@@ -132,7 +141,7 @@ All `/api` endpoints require a bearer token except registration/login.
 | `POST` | `/api/speakers/{id}/verify` | Compare consented audio to a profile |
 | `DELETE` | `/api/speakers/{id}` | Delete a speaker profile |
 | `POST` | `/api/realtime/ticket` | Issue a 45-second, single-use stream ticket |
-| WebSocket | `/ws/audio?ticket=...` | Stream consented PCM audio |
+| WebSocket | `/ws/audio` | Stream consented PCM audio with a ticket subprotocol |
 
 Analysis uses `multipart/form-data`: `audio` (file), `consent=true`, and
 optional `save_history`, `include_scam_analysis`, and `speaker_profile_id`.
@@ -141,7 +150,9 @@ saved history. If a requested profile or optional model cannot be used, the
 corresponding signal is unavailable; an incomplete signal set yields an
 unknown overall risk level.
 
-The WebSocket accepts a JSON `start` message with `consent: true`,
+The client offers the `voiceshield` and short-lived ticket values as WebSocket
+subprotocols (not URL query parameters, to avoid routine URL logging). The
+WebSocket accepts a JSON `start` message with `consent: true`,
 `format: "pcm_s16le"`, and a supported `sample_rate`, then little-endian PCM
 16-bit binary chunks. Send `{"type":"finish"}` to stop. It processes
 three-second windows, limits streams to five minutes, and doesn't persist
@@ -151,8 +162,8 @@ audio. Speaker and scam signals are not run in stream mode.
 
 No labeled benchmark dataset or validated accuracy results are included. Do
 not infer model quality from a successful model load or a smoke test. Prepare
-a private CSV with columns `path,label`, where each label is `real` or `fake`,
-then run:
+a private CSV with columns `audio_path,label`, where each label is `real` or
+`fake`; audio paths are relative to the CSV. Then run:
 
 ```powershell
 python .\ai-engine\training\evaluate_model.py D:\private-data\evaluation.csv

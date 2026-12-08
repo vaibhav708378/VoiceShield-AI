@@ -143,7 +143,10 @@ async def analyze_audio(
         now = datetime.now(timezone.utc)
         document = _history_document(result, user_id, now)
         try:
-            inserted = db.analysis_history.insert_one(document)
+            inserted = await run_in_threadpool(
+                db.analysis_history.insert_one,
+                document,
+            )
         except Exception as exc:
             logger.exception("Could not save opted-in analysis history")
             raise HTTPException(

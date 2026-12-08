@@ -1,12 +1,21 @@
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import Mock
+
+import numpy as np
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT_DIR / "ai-engine"))
+sys.path.insert(0, str(ROOT_DIR / "backend"))
 
-from inference.scam_analysis import classify_transcript  # noqa: E402
+from inference.audio_analysis import DecodedAudio  # noqa: E402
+from inference.scam_analysis import ScamAnalyzer, classify_transcript  # noqa: E402
 from inference.speaker_verification import cosine_similarity  # noqa: E402
+from app.services.biometrics_service import (  # noqa: E402
+    SpeakerModelMismatchError,
+    verify_speaker_embedding,
+)
 
 
 class ScamAndSpeakerTests(unittest.TestCase):
@@ -30,6 +39,21 @@ class ScamAndSpeakerTests(unittest.TestCase):
         self.assertAlmostEqual(cosine_similarity([1.0, 0.0], [1.0, 0.0]), 1.0)
         with self.assertRaises(ValueError):
             cosine_similarity([1.0, 0.0], [1.0])
+
+    def test_scam_analyzer_returns_transcript_and_phrase_evidence(self):
+        pipeline = Mock(return_value={"text": "Send money immediately."})
+        analyzer = ScamAnalyzer(pipeline_factory=Mock(return_value=pipeline))
+        audio = DecodedAudio(np.zeros(16_000, dtype=np.float32), 16_000, 1.0)
+
+        result = analyzer.analyze(audio)
+
+        self.assertEqual(result["transcript"], "Send money immediately.")
+        self.assertEqual(result["indicators"][0]["category"], "urgent_payment")
+        self.assertEqual(result["indicator_score"], 30)
+
+    def test_speaker_profile_model_mismatch_requires_reenrollment(self):
+        with self.assertRaises(SpeakerModelMismatchError):
+            verify_speaker_embedding(b"not read", "encrypted-profile", "old-model")
 
 
 if __name__ == "__main__":

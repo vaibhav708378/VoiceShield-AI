@@ -7,6 +7,8 @@ const WS_BASE = import.meta.env.VITE_WS_URL
 function RealtimeMonitor() {
   const [consent, setConsent] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [connecting, setConnecting] = useState(false);
+  const [finishing, setFinishing] = useState(false);
   const [status, setStatus] = useState("Ready");
   const [events, setEvents] = useState([]);
   const socketRef = useRef(null);
@@ -37,7 +39,8 @@ function RealtimeMonitor() {
   }, [releaseAudio]);
 
   const start = async () => {
-    if (!consent) return;
+    if (!consent || connecting || recording) return;
+    setConnecting(true);
     setStatus("Connecting securely…");
     setEvents([]);
     try {
@@ -47,9 +50,10 @@ function RealtimeMonitor() {
       audioContextRef.current = audioContext;
       await audioContext.resume();
       const ticketResponse = await API.post("/api/realtime/ticket");
-      const socket = new WebSocket(
-        `${WS_BASE}/ws/audio?ticket=${encodeURIComponent(ticketResponse.data.ticket)}`,
-      );
+      const socket = new WebSocket(`${WS_BASE}/ws/audio`, [
+        "voiceshield",
+        ticketResponse.data.ticket,
+      ]);
       socketRef.current = socket;
 
       socket.onopen = () => {
@@ -79,6 +83,7 @@ function RealtimeMonitor() {
         sourceRef.current = source;
         processorRef.current = processor;
         muteRef.current = mute;
+        setConnecting(false);
         setRecording(true);
         setStatus("Listening — analysis updates every 3 seconds");
       };
@@ -89,6 +94,7 @@ function RealtimeMonitor() {
         if (event.type === "started") setStatus("Connected — microphone audio is not stored");
         if (event.type === "error") setStatus(event.message);
         if (event.type === "complete") {
+          setFinishing(false);
           setRecording(false);
           setStatus("Stream complete");
           releaseAudio();
@@ -96,11 +102,15 @@ function RealtimeMonitor() {
       };
       socket.onerror = () => setStatus("WebSocket connection failed");
       socket.onclose = () => {
+        setConnecting(false);
+        setFinishing(false);
         setRecording(false);
         releaseAudio();
       };
     } catch (error) {
       releaseAudio();
+      setConnecting(false);
+      setFinishing(false);
       setRecording(false);
       setStatus(error.response?.data?.detail || "Could not start microphone analysis.");
     }
@@ -111,9 +121,13 @@ function RealtimeMonitor() {
     releaseAudio();
     setRecording(false);
     if (socket?.readyState === WebSocket.OPEN) {
+      setFinishing(true);
       setStatus("Finishing the current audio window…");
       socket.send(JSON.stringify({ type: "finish" }));
     } else {
+      setFinishing(false);
+      setConnecting(false);
+      setRecording(false);
       setStatus("Monitoring stopped");
     }
   };
@@ -143,11 +157,21 @@ function RealtimeMonitor() {
       </label>
       <div className="inline-actions">
         {!recording ? (
-          <button className="primary-button" onClick={start} disabled={!consent}>
-            Start live analysis
+          <button
+            className="primary-button"
+            onClick={start}
+            disabled={!consent || connecting}
+          >
+            {connecting ? "Connecting…" : "Start live analysis"}
           </button>
         ) : (
-          <button className="secondary-button" onClick={stop}>Stop and finish</button>
+          <button
+            className="secondary-button"
+            onClick={stop}
+            disabled={finishing}
+          >
+            {finishing ? "Finishing…" : "Stop and finish"}
+          </button>
         )}
         <span className="muted small">{status}</span>
       </div>

@@ -43,6 +43,8 @@ class AudioAnalysisTests(unittest.TestCase):
             decode_audio(b"")
         with self.assertRaises(AudioInputError):
             decode_audio(make_wav(duration=0.1))
+        with self.assertRaises(AudioInputError):
+            decode_audio(b"not an audio file")
 
     def test_classifier_caches_pipeline_and_returns_scores(self):
         inference_pipeline = Mock(
@@ -80,6 +82,22 @@ class AudioAnalysisTests(unittest.TestCase):
     def test_classifier_reports_model_failures(self):
         classifier = DeepfakeClassifier(
             pipeline_factory=Mock(side_effect=OSError("model offline"))
+        )
+        audio = DecodedAudio(np.zeros(16_000, dtype=np.float32), 16_000, 1.0)
+
+        with self.assertRaises(ModelUnavailableError):
+            classifier.classify(audio)
+
+    def test_classifier_rejects_out_of_range_model_scores(self):
+        classifier = DeepfakeClassifier(
+            pipeline_factory=Mock(
+                return_value=Mock(
+                    return_value=[
+                        {"label": "real", "score": -0.1},
+                        {"label": "fake", "score": 1.1},
+                    ]
+                )
+            )
         )
         audio = DecodedAudio(np.zeros(16_000, dtype=np.float32), 16_000, 1.0)
 

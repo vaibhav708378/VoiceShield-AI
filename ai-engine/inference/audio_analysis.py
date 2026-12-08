@@ -146,18 +146,27 @@ class DeepfakeClassifier:
             ) from exc
 
         scores: dict[str, float] = {}
-        for item in raw_scores:
-            label = str(item.get("label", "")).strip().lower()
-            score = float(item.get("score", float("nan")))
-            if (
-                label not in {"real", "fake"}
-                or not math.isfinite(score)
-                or not 0 <= score <= 1
-            ):
-                raise ModelUnavailableError(
-                    "The deepfake model returned an unsupported result."
-                )
-            scores[label] = score
+        try:
+            for item in raw_scores:
+                if not isinstance(item, dict):
+                    raise ValueError("Invalid classifier result item.")
+                label = str(item.get("label", "")).strip().lower()
+                raw_score = item.get("score")
+                if isinstance(raw_score, bool):
+                    raise ValueError("Invalid classifier score.")
+                score = float(raw_score)
+                if (
+                    label not in {"real", "fake"}
+                    or not math.isfinite(score)
+                    or not 0 <= score <= 1
+                    or label in scores
+                ):
+                    raise ValueError("Unsupported classifier output.")
+                scores[label] = score
+        except (AttributeError, TypeError, ValueError, OverflowError) as exc:
+            raise ModelUnavailableError(
+                "The deepfake model returned an unsupported result."
+            ) from exc
 
         if set(scores) != {"real", "fake"}:
             raise ModelUnavailableError(

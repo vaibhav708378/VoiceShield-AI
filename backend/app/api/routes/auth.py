@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.models.user import UserCreate, UserLogin
@@ -10,6 +12,7 @@ from app.database.mongodb import db
 from app.api.dependencies import get_current_user_id
 from app.core.config import settings
 
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/auth",
@@ -26,11 +29,18 @@ def register(user: UserCreate):
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Authentication is not configured on this server.",
         ) from exc
-    user_id = register_user(
-        user.name,
-        user.email,
-        user.password
-    )
+    try:
+        user_id = register_user(
+            user.name,
+            user.email,
+            user.password,
+        )
+    except Exception as exc:
+        logger.exception("Could not register account")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Account registration is temporarily unavailable.",
+        ) from exc
 
     if not user_id:
         raise HTTPException(
@@ -53,10 +63,17 @@ def login(user: UserLogin):
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Authentication is not configured on this server.",
         ) from exc
-    existing_user = authenticate_user(
-        user.email,
-        user.password
-    )
+    try:
+        existing_user = authenticate_user(
+            user.email,
+            user.password,
+        )
+    except Exception as exc:
+        logger.exception("Could not authenticate account")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Authentication is temporarily unavailable.",
+        ) from exc
 
     if not existing_user:
         raise HTTPException(

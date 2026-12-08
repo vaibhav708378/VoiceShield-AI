@@ -1,5 +1,7 @@
+import asyncio
 import json
 import logging
+import time
 
 import numpy as np
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
@@ -18,12 +20,20 @@ TARGET_SAMPLE_RATES = {8_000, 16_000, 22_050, 32_000, 44_100, 48_000}
 WINDOW_SECONDS = 3
 MAX_STREAM_SECONDS = 300
 MAX_STREAM_CHUNK_BYTES = 64 * 1024
+START_MESSAGE_TIMEOUT_SECONDS = 10
+IDLE_TIMEOUT_SECONDS = 30
 
 
 @router.websocket("/ws/audio")
-async def audio_websocket(websocket: WebSocket, ticket: str | None = None):
+async def audio_websocket(websocket: WebSocket):
+    subprotocols = websocket.scope.get("subprotocols", [])
+    ticket = (
+        subprotocols[1]
+        if len(subprotocols) == 2 and subprotocols[0] == "voiceshield"
+        else ""
+    )
     try:
-        user_id = consume_realtime_ticket(ticket or "")
+        user_id = consume_realtime_ticket(ticket)
     except Exception:
         logger.exception("Could not validate a real-time connection ticket")
         await websocket.close(code=1011, reason="Authentication is temporarily unavailable.")
@@ -32,11 +42,19 @@ async def audio_websocket(websocket: WebSocket, ticket: str | None = None):
         await websocket.close(code=1008, reason="Authentication required.")
         return
     websocket.scope["state"]["user_id"] = user_id
-    await websocket.accept()
+    await websocket.accept(subprotocol="voiceshield")
 
     try:
-        start = json.loads(await websocket.receive_text())
+        start = json.loads(
+            await asyncio.wait_for(
+                websocket.receive_text(),
+                timeout=START_MESSAGE_TIMEOUT_SECONDS,
+            )
+        )
     except WebSocketDisconnect:
+        return
+    except asyncio.TimeoutError:
+        await websocket.close(code=1008, reason="Stream start timed out.")
         return
     except (ValueError, RuntimeError):
         await websocket.close(code=1008, reason="Invalid stream start message.")
@@ -65,6 +83,7 @@ async def audio_websocket(websocket: WebSocket, ticket: str | None = None):
     pending = bytearray()
     received_samples = 0
     window_index = 0
+    stream_started_at = time.monotonic()
     await websocket.send_json(
         {
             "type": "started",
@@ -115,7 +134,14 @@ async def audio_websocket(websocket: WebSocket, ticket: str | None = None):
 
     try:
         while True:
-            message = await websocket.receive()
+            try:
+                message = await asyncio.wait_for(
+                    websocket.receive(),
+                    timeout=IDLE_TIMEOUT_SECONDS,
+                )
+            except asyncio.TimeoutError:
+                await websocket.close(code=1001, reason="Stream idle timeout.")
+                return
             if message["type"] == "websocket.disconnect":
                 return
 
@@ -157,6 +183,9 @@ async def audio_websocket(websocket: WebSocket, ticket: str | None = None):
             chunk = message.get("bytes")
             if chunk is None or not chunk:
                 continue
+            if time.monotonic() - stream_started_at > MAX_STREAM_SECONDS:
+                await websocket.close(code=1009, reason="Stream duration limit reached.")
+                return
             if len(chunk) > MAX_STREAM_CHUNK_BYTES or len(chunk) % 2:
                 await websocket.close(code=1009, reason="Invalid audio chunk size.")
                 return

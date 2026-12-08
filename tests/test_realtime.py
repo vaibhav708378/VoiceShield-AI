@@ -1,7 +1,6 @@
 import sys
 import unittest
 from pathlib import Path
-from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -54,7 +53,10 @@ class RealtimeTests(unittest.TestCase):
             patch("app.realtime.websocket.consume_realtime_ticket", return_value="user-a"),
             patch("app.realtime.websocket.analyze_stream_window", return_value=fake_result),
         ):
-            with client.websocket_connect("/ws/audio?ticket=one-time") as websocket:
+            with client.websocket_connect(
+                "/ws/audio",
+                subprotocols=["voiceshield", "one-time"],
+            ) as websocket:
                 websocket.send_json(
                     {
                         "type": "start",

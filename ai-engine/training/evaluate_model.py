@@ -9,7 +9,7 @@ from typing import Any
 INFERENCE_DIR = Path(__file__).resolve().parents[1] / "inference"
 sys.path.insert(0, str(INFERENCE_DIR.parent))
 
-from inference.audio_analysis import analyze_audio_bytes  # noqa: E402
+from inference.audio_analysis import MODEL_ID, analyze_audio_bytes  # noqa: E402
 
 
 LABELS = {
@@ -105,7 +105,7 @@ def evaluate_manifest(manifest: Path) -> dict[str, Any]:
         predicted.append(result["top_label"])
 
     metrics = calculate_metrics(actual, predicted, latencies)
-    metrics["model_id"] = "Vansh180/deepfake-audio-wav2vec2"
+    metrics["model_id"] = MODEL_ID
     metrics["manifest"] = str(manifest)
     return metrics
 
