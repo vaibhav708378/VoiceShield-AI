@@ -51,7 +51,7 @@ def health():
         return JSONResponse(
             status_code=503,
             content={
-            "status": "unhealthy",
-            "database": "unavailable",
+                "status": "unhealthy",
+                "database": "unavailable",
             },
         )

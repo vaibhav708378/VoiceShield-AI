@@ -14,6 +14,9 @@ from risk_calculator import calculate_risk  # noqa: E402
 from app.services.biometrics_service import verify_speaker_embedding
 from security.encryption.voice_embedding_crypto import BiometricEncryptionError
 
+if not AI_ENGINE_DIR.is_dir():
+    raise RuntimeError("The AI engine directory is missing.")
+
 
 def analyze_recording(
     audio_data: bytes,

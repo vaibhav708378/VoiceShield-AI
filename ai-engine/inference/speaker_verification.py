@@ -50,9 +50,12 @@ class SpeakerEmbedder:
                 if self._model is None:
                     try:
                         if self._model_factory is None:
-                            from speechbrain.inference.speaker import EncoderClassifier
+                            import importlib
 
-                            factory = EncoderClassifier.from_hparams
+                            encoder_module = importlib.import_module(
+                                "speechbrain.inference.speaker"
+                            )
+                            factory = encoder_module.EncoderClassifier.from_hparams
                         else:
                             factory = self._model_factory
                         self._model = factory(
