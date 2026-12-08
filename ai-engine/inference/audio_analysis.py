@@ -19,6 +19,8 @@ MODEL_ID = os.getenv(
 MODEL_SAMPLE_RATE = 16_000
 MIN_AUDIO_SECONDS = 0.25
 MAX_AUDIO_SECONDS = 60
+MAX_INPUT_SAMPLE_RATE = 96_000
+MAX_INPUT_CHANNELS = 2
 MIN_CONFIDENCE = 0.55
 
 
@@ -42,11 +44,25 @@ def decode_audio(data: bytes) -> DecodedAudio:
         raise AudioInputError("The uploaded audio is empty.")
 
     try:
-        samples, sample_rate = sf.read(
-            io.BytesIO(data),
-            dtype="float32",
-            always_2d=False,
-        )
+        with sf.SoundFile(io.BytesIO(data)) as source:
+            sample_rate = source.samplerate
+            if sample_rate <= 0:
+                raise AudioInputError("The audio sample rate is invalid.")
+            if source.frames / sample_rate > MAX_AUDIO_SECONDS:
+                raise AudioInputError(
+                    f"Audio must be no longer than {MAX_AUDIO_SECONDS:g} seconds."
+                )
+            if sample_rate > MAX_INPUT_SAMPLE_RATE:
+                raise AudioInputError(
+                    f"Audio sample rate must not exceed {MAX_INPUT_SAMPLE_RATE} Hz."
+                )
+            if source.channels > MAX_INPUT_CHANNELS:
+                raise AudioInputError(
+                    f"Audio must contain no more than {MAX_INPUT_CHANNELS} channels."
+                )
+            samples = source.read(dtype="float32", always_2d=False)
+    except AudioInputError:
+        raise
     except (OSError, RuntimeError, ValueError) as exc:
         raise AudioInputError("The file is not a supported audio recording.") from exc
 

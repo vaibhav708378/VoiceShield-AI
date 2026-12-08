@@ -22,8 +22,9 @@ flowchart LR
 
 1. The authenticated client uploads audio with explicit consent.
 2. FastAPI checks consent, media type, and the configured byte limit.
-3. SoundFile decodes the request; stereo is downmixed, audio is resampled to
-   16 kHz, and duration is limited to 0.25–60 seconds.
+3. SoundFile inspects duration before reading frames. Inputs are limited to
+   0.25–60 seconds, 96 kHz, and two channels; stereo is downmixed and audio is
+   resampled to 16 kHz.
 4. The pretrained classifier returns raw `real`/`fake` scores. Low top-class
    scores are represented as `uncertain`; model load/inference errors do not
    become predictions.

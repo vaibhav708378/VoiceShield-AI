@@ -45,6 +45,10 @@ class AudioAnalysisTests(unittest.TestCase):
             decode_audio(make_wav(duration=0.1))
         with self.assertRaises(AudioInputError):
             decode_audio(b"not an audio file")
+        with self.assertRaises(AudioInputError):
+            decode_audio(make_wav(sample_rate=16_000, duration=61))
+        with self.assertRaises(AudioInputError):
+            decode_audio(make_wav(sample_rate=192_000))
 
     def test_classifier_caches_pipeline_and_returns_scores(self):
         inference_pipeline = Mock(

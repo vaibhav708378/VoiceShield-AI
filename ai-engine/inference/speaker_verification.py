@@ -60,8 +60,14 @@ class SpeakerEmbedder:
                                 "speechbrain.inference.speaker"
                             )
                             factory = encoder_module.EncoderClassifier.from_hparams
+                            from speechbrain.utils.fetching import LocalStrategy
+
+                            factory_options = {
+                                "local_strategy": LocalStrategy.COPY,
+                            }
                         else:
                             factory = self._model_factory
+                            factory_options = {}
                         self._model = factory(
                             source=self.model_id,
                             savedir=os.path.join(
@@ -69,6 +75,7 @@ class SpeakerEmbedder:
                                 "voiceshield-speaker-model",
                             ),
                             run_opts={"device": "cpu"},
+                            **factory_options,
                         )
                     except Exception as exc:
                         raise ModelUnavailableError(

@@ -1,7 +1,7 @@
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import numpy as np
 
@@ -11,11 +11,15 @@ sys.path.insert(0, str(ROOT_DIR / "backend"))
 
 from inference.audio_analysis import DecodedAudio  # noqa: E402
 from inference.scam_analysis import ScamAnalyzer, classify_transcript  # noqa: E402
-from inference.speaker_verification import cosine_similarity  # noqa: E402
+from inference.speaker_verification import (  # noqa: E402
+    SpeakerEmbedder,
+    cosine_similarity,
+)
 from app.services.biometrics_service import (  # noqa: E402
     SpeakerModelMismatchError,
     verify_speaker_embedding,
 )
+from speechbrain.utils.fetching import LocalStrategy  # noqa: E402
 
 
 class ScamAndSpeakerTests(unittest.TestCase):
@@ -54,6 +58,17 @@ class ScamAndSpeakerTests(unittest.TestCase):
     def test_speaker_profile_model_mismatch_requires_reenrollment(self):
         with self.assertRaises(SpeakerModelMismatchError):
             verify_speaker_embedding(b"not read", "encrypted-profile", "old-model")
+
+    def test_speaker_model_loading_uses_windows_compatible_copy_strategy(self):
+        expected_model = object()
+        with patch(
+            "speechbrain.inference.speaker.EncoderClassifier.from_hparams",
+            return_value=expected_model,
+        ) as factory:
+            actual_model = SpeakerEmbedder()._get_model()
+
+        self.assertIs(actual_model, expected_model)
+        self.assertIs(factory.call_args.kwargs["local_strategy"], LocalStrategy.COPY)
 
 
 if __name__ == "__main__":

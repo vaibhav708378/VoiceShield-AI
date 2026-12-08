@@ -20,7 +20,8 @@ COPY ai-engine /workspace/ai-engine
 COPY risk-engine /workspace/risk-engine
 COPY security /workspace/security
 
-RUN chown -R voiceshield:voiceshield /workspace /home/voiceshield
+RUN mkdir -p /home/voiceshield/.cache/huggingface \
+    && chown -R voiceshield:voiceshield /workspace /home/voiceshield
 USER voiceshield
 WORKDIR /workspace/backend
 

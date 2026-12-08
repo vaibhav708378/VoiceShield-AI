@@ -15,7 +15,7 @@ high-impact decisions.
 - FastAPI REST API with registration, login, and authenticated analysis.
 - Deepfake classification using `Vansh180/deepfake-audio-wav2vec2`.
 - Optional SpeechBrain speaker embeddings; encrypted at rest using Fernet.
-- Optional Whisper transcription and transparent English phrase indicators.
+- Optional Whisper tiny.en transcription and transparent English phrase indicators.
 - Risk output that stays `unknown`/`incomplete` when any required signal is
   missing. Its index is heuristic, not a probability.
 - Opt-in history containing analysis summaries only; uploaded audio and
@@ -43,7 +43,8 @@ React/Vite ── REST + WebSocket ── FastAPI ── MongoDB
 ```
 
 All uploaded audio is limited to 10 MiB by default and must be 0.25–60 seconds
-long. Audio is decoded with SoundFile, downmixed, resampled to 16 kHz, and
+long, at no more than 96 kHz and two channels. Audio is decoded with SoundFile,
+downmixed, resampled to 16 kHz, and
 processed by the application without being saved to the database. Multipart
 handling may use temporary local storage for larger files; use a secured,
 ephemeral temp directory in deployments. The live microphone workflow only
@@ -90,7 +91,14 @@ For speaker enrollment also set a generated Fernet `VOICE_EMBEDDING_KEY`.
 
 ```powershell
 Copy-Item .\backend\.env.example .\backend\.env
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+python -c "import base64,secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
 ```
+
+Set the first generated value as `SECRET_KEY` in `backend/.env`. Set the second
+as `VOICE_EMBEDDING_KEY` if you intend to enroll speaker profiles. Keep the
+local `.env` file and both values private; keep the voice key stable because
+changing it makes existing encrypted profiles unreadable.
 
 In PowerShell, from the repository root:
 
@@ -122,6 +130,19 @@ npm run dev
 The local Vite app is usually `http://localhost:5173`. The backend expects
 MongoDB at the URL configured in `backend/.env`. The first inference request
 downloads model files; allow sufficient disk space and time.
+
+## Check model setup
+
+With the project virtual environment active, verify the pretrained classifier
+loads and run a prediction on an audio file you are authorized to analyze:
+
+```powershell
+python .\ai-engine\inference\test_deepfake_model.py
+python .\ai-engine\inference\predict.py "D:\path\to\recording.wav"
+```
+
+The test command checks model loading; it does not measure accuracy. A
+prediction is also not a performance benchmark.
 
 ## API overview
 

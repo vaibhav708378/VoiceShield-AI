@@ -51,8 +51,9 @@ Send `multipart/form-data`:
 | `include_scam_analysis` | no | Defaults to `false`; requests Whisper ASR and phrase rules |
 | `speaker_profile_id` | no | ID of an owned, consented speaker profile |
 
-Supported input is determined by SoundFile. Audio must be 0.25–60 seconds;
-multichannel input is downmixed and resampled to 16 kHz.
+Input formats are determined by SoundFile. Audio must be 0.25–60 seconds, at
+no more than 96 kHz and two channels; stereo input is downmixed and audio is
+resampled to 16 kHz.
 
 The response contains `signals.deepfake`, `signals.speaker`, `signals.scam`,
 `risk`, and `retention`. Deepfake `scores` are raw model outputs, not
