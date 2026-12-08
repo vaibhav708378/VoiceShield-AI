@@ -14,13 +14,12 @@ def predict_audio(audio_path: str) -> None:
         return
 
     print(f"Loading audio: {path}")
-    detector = pipeline(
-        "audio-classification",
-        model=MODEL_ID,
-        device=-1,
-    )
-
     try:
+        detector = pipeline(
+            "audio-classification",
+            model=MODEL_ID,
+            device=-1,
+        )
         results = detector(str(path), top_k=None)
 
         print("\nModel output (not yet validated):")
@@ -36,7 +35,7 @@ def predict_audio(audio_path: str) -> None:
         )
 
     except Exception as exc:
-        print(f"Audio inference failed: {type(exc).__name__}: {exc}")
+        print(f"Model loading or inference failed: {type(exc).__name__}: {exc}")
 
 
 if __name__ == "__main__":
