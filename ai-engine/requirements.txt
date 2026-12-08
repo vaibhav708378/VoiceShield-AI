@@ -4,3 +4,4 @@ torch
 safetensors
 soundfile
 numpy
+scipy

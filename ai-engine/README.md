@@ -14,4 +14,5 @@ python ai-engine/inference/predict.py "C:\path\to\audio.wav"
 ```
 
 The first run downloads the model from Hugging Face and may take several
-minutes. The inference script runs on CPU.
+minutes. The inference script runs on CPU, reads WAV files directly, converts
+stereo audio to mono, and resamples it to the model's required 16 kHz rate.
