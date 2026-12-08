@@ -78,7 +78,7 @@ async def analyze_audio(
     audio_data = await audio.read(settings.MAX_AUDIO_UPLOAD_BYTES + 1)
     if not audio_data:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="The uploaded audio is empty.",
         )
     if len(audio_data) > settings.MAX_AUDIO_UPLOAD_BYTES:
@@ -88,6 +88,7 @@ async def analyze_audio(
         )
 
     encrypted_speaker_embedding = None
+    embedding_model_id = None
     if speaker_profile_id:
         if not ObjectId.is_valid(speaker_profile_id):
             raise HTTPException(
@@ -101,7 +102,7 @@ async def analyze_audio(
                     "_id": ObjectId(speaker_profile_id),
                     "user_id": user_id,
                 },
-                {"encrypted_embedding": 1},
+                {"encrypted_embedding": 1, "model_id": 1},
             )
         except Exception as exc:
             logger.exception("Could not load speaker profile")
@@ -115,6 +116,7 @@ async def analyze_audio(
                 detail="Speaker profile not found.",
             )
         encrypted_speaker_embedding = profile["encrypted_embedding"]
+        embedding_model_id = profile.get("model_id")
 
     try:
         result = await run_in_threadpool(
@@ -122,10 +124,11 @@ async def analyze_audio(
             audio_data,
             include_scam_analysis,
             encrypted_speaker_embedding,
+            embedding_model_id,
         )
     except AudioInputError as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=str(exc),
         ) from exc
     except ModelUnavailableError as exc:
@@ -173,6 +176,35 @@ def get_analysis_history(
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Analysis history is temporarily unavailable.",
+        ) from exc
+
+
+@router.get("/alerts")
+def get_security_alerts(
+    user_id: str = Depends(get_current_user_id),
+) -> list[dict[str, Any]]:
+    try:
+        documents = db.analysis_history.find(
+            {
+                "user_id": user_id,
+                "risk.risk_level": {"$in": ["high", "medium"]},
+            },
+            {"risk": 1, "signals.deepfake": 1, "created_at": 1},
+        ).sort("created_at", -1).limit(50)
+        return [
+            {
+                "id": str(document["_id"]),
+                "created_at": document["created_at"].isoformat(),
+                "risk_level": document["risk"]["risk_level"],
+                "deepfake_label": document["signals"]["deepfake"].get("label"),
+            }
+            for document in documents
+        ]
+    except Exception as exc:
+        logger.exception("Could not read security alerts")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Security alerts are temporarily unavailable.",
         ) from exc
 
 

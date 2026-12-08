@@ -13,7 +13,10 @@ from inference.audio_analysis import (  # noqa: E402
 from inference.scam_analysis import default_scam_analyzer  # noqa: E402
 from risk_calculator import calculate_risk  # noqa: E402
 
-from app.services.biometrics_service import verify_speaker_embedding
+from app.services.biometrics_service import (
+    SpeakerModelMismatchError,
+    verify_speaker_embedding,
+)
 from security.encryption.voice_embedding_crypto import BiometricEncryptionError
 
 if not AI_ENGINE_DIR.is_dir():
@@ -24,6 +27,7 @@ def analyze_recording(
     audio_data: bytes,
     include_scam_analysis: bool = False,
     encrypted_speaker_embedding: str | None = None,
+    speaker_embedding_model_id: str | None = None,
 ) -> dict[str, Any]:
     deepfake = analyze_audio_bytes(audio_data)
     speaker = {"status": "not_requested"}
@@ -34,8 +38,13 @@ def analyze_recording(
             speaker = verify_speaker_embedding(
                 audio_data,
                 encrypted_speaker_embedding,
+                speaker_embedding_model_id,
             )
-        except (BiometricEncryptionError, ModelUnavailableError):
+        except (
+            BiometricEncryptionError,
+            ModelUnavailableError,
+            SpeakerModelMismatchError,
+        ):
             speaker = {
                 "status": "unavailable",
                 "match": None,

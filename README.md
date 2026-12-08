@@ -1,294 +1,203 @@
-<div align="center">🛡️ VoiceShield AI
-AI-Powered Voice Deepfake Detection & Fraud Risk Analysis
-Detect suspicious synthetic voices. Assess risk. Strengthen voice security.
-<p>
-  <img src="https://img.shields.io/badge/Project-Smart%20India%20Hackathon%202026-blue?style=for-the-badge" alt="SIH 2026">
-  <img src="https://img.shields.io/badge/Problem%20Statement-SIH26104-purple?style=for-the-badge" alt="SIH26104">
-  <img src="https://img.shields.io/badge/Python-3.13-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python">
-  <img src="https://img.shields.io/badge/AI-PyTorch%20%7C%20Transformers-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white" alt="AI">
-  <img src="https://img.shields.io/badge/Backend-FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI">
-  <img src="https://img.shields.io/badge/Frontend-React%20%7C%20Vite-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React">
-  <img src="https://img.shields.io/badge/Database-MongoDB-47A248?style=for-the-badge&logo=mongodb&logoColor=white" alt="MongoDB">
-</p><p>
-  <a href="https://github.com/vaibhav708378/VoiceShield-AI">Repository</a> •
-  <a href="#-overview">Overview</a> •
-  <a href="#-architecture">Architecture</a> •
-  <a href="#-technology-stack">Tech Stack</a> •
-  <a href="#-getting-started">Getting Started</a> •
-  <a href="#-roadmap">Roadmap</a>
-</p></div>📌 Overview
-VoiceShield AI is an AI-driven voice security project developed for Smart India Hackathon 2026 – Problem Statement SIH26104.
+# VoiceShield AI
 
-With the increasing accessibility of generative AI and voice-cloning technologies, attackers can create synthetic speech that imitates real people. Such audio can potentially be misused in impersonation, social engineering, and voice-based fraud.
+VoiceShield AI is an experimental web application for consent-based audio
+analysis. It combines a pretrained deepfake audio classifier with optional
+speaker comparison, speech-to-text phrase indicators, explainable risk
+coverage, account history, and short-window microphone streaming.
 
-VoiceShield AI explores a layered approach to identifying suspicious audio and supporting safer voice interactions. It combines audio preprocessing, deepfake classification, risk analysis, backend services, and a web-based interface.
+**It is not a phone-call monitor, a fraud detector, or proof that a voice is
+genuine or synthetic.** Model scores are not calibrated probabilities. Do not
+use results as the sole basis for financial, legal, employment, or other
+high-impact decisions.
 
-The project is being developed as a modular system so that AI inference, application services, real-time communication, and security logic can evolve independently.
-Project status: Under active development. The candidate deepfake classification model has been downloaded and loaded successfully. End-to-end inference on validated audio, model evaluation, and complete integration are still in progress. Model outputs must not be treated as verified proof that a voice is genuine or cloned.
+## What is implemented
 
-🎯 Problem Statement
-AI-generated speech and voice cloning introduce new risks to digital communication.
+- FastAPI REST API with registration, login, and authenticated analysis.
+- Deepfake classification using `Vansh180/deepfake-audio-wav2vec2`.
+- Optional SpeechBrain speaker embeddings; encrypted at rest using Fernet.
+- Optional Whisper transcription and transparent English phrase indicators.
+- Risk output that stays `unknown`/`incomplete` when any required signal is
+  missing. Its index is heuristic, not a probability.
+- Opt-in history containing analysis summaries only; uploaded audio and
+  transcripts are not saved.
+- Account-scoped history/profile deletion and a saved-alerts API.
+- Authenticated WebSocket microphone streaming with single-use tickets,
+  three-second windows, and no audio persistence.
+- React/Vite dashboard, local Docker Compose stack, focused tests, and an
+  evaluation script for user-supplied labeled data.
 
-Traditional call-screening methods often rely on phone numbers, known spam patterns, or user reports. They may not identify a suspicious call when an attacker uses a newly generated or impersonated voice.
+Optional speaker and transcription features require their model dependencies
+and first-run downloads. If a model cannot load or inference fails, the API
+returns an explicit error or an unavailable signal; it does not invent a
+prediction.
 
-VoiceShield AI explores how audio-based machine learning and contextual risk signals can help identify potentially manipulated or suspicious speech.
-💡 Project Objectives
-- Explore detection of AI-generated and manipulated voice recordings.
-- Build an audio preprocessing pipeline for consistent model input.
-- Integrate a pretrained audio-classification model.
-- Develop a modular backend for audio analysis and application services.
-- Explore consent-based speaker verification as a separate capability.
-- Design a risk engine to combine available detection and contextual signals.
-- Provide a React dashboard for interacting with the system.
-- Apply privacy-conscious handling of audio, credentials, and speaker data.
-⚙️ Key Modules
-Module	Responsibility
-AI Engine	Audio classification and model inference
-Audio Preprocessing	Audio validation, loading, and preparation
-Backend API	FastAPI endpoints, authentication, and application services
-Risk Engine	Risk assessment using available analysis signals
-Realtime Module	WebSocket communication and real-time processing foundation
-Frontend	React-based user interface and dashboard
-Security	Authentication, configuration, and privacy-conscious data handling
-Documentation	Architecture, development notes, and project documentation
+## Architecture
 
-
-The modules represent the project's architecture. Their presence does not imply that every capability is fully implemented or validated.
-🏗️ System Architecture
-```mermaid
-flowchart TD
-    A[Audio Input] --> B[Audio Validation & Preprocessing]
-    B --> C[AI Engine]
-    C --> D[Deepfake Audio Classification]
-    D --> E[Analysis Result]
-    E --> F[Risk Engine]
-    G[Contextual Signals] --> F
-    F --> H[Risk Assessment]
-    H --> I[FastAPI Backend]
-    I --> J[React Dashboard]
-    I <--> K[(MongoDB)]
-    L[WebSocket Layer] <--> I
+```text
+React/Vite ── REST + WebSocket ── FastAPI ── MongoDB
+                                     │
+                                     ├── deepfake classifier (Transformers/PyTorch)
+                                     ├── optional ASR (Whisper)
+                                     ├── optional speaker embeddings (SpeechBrain)
+                                     └── heuristic risk engine
 ```
-Processing Workflow
-1. Audio Input — A user provides an audio sample through the application.
-2. Validation — The backend checks whether the submitted audio can be processed.
-3. Preprocessing — Audio is prepared for the model's expected input format.
-4. AI Analysis — The candidate audio-classification model evaluates the recording.
-5. Risk Assessment — Available analysis signals can be combined with contextual information.
-6. API Response — The backend returns structured results to the client.
-7. Dashboard — The frontend presents the available result and relevant safety information.
-The architecture is modular and the end-to-end workflow is still being integrated and tested.
-🤖 AI Model
-Current Candidate Model
-Property	Details
-Model	Vansh180/deepfake-audio-wav2vec2
-Model source	Hugging Face
-Task	Audio classification
-Reported labels	real, fake
-Framework	PyTorch
-Model integration	Hugging Face Transformers
-Audio handling	SoundFile and NumPy
-Runtime target	CPU inference configured in the development environment
 
+All uploaded audio is limited to 10 MiB by default and must be 0.25–60 seconds
+long. Audio is decoded with SoundFile, downmixed, resampled to 16 kHz, and
+processed by the application without being saved to the database. Multipart
+handling may use temporary local storage for larger files; use a secured,
+ephemeral temp directory in deployments. The live microphone workflow only
+analyzes audio and doesn't monitor telephone calls.
 
-The model has been downloaded and loaded successfully in the development environment. A valid audio sample and a repeatable evaluation process are still required to verify end-to-end predictions.
-Important Model Notes
-- Model labels and raw scores are not automatically calibrated probabilities.
-- Model loading does not establish detection accuracy.
-- Performance must be evaluated using labelled genuine and synthetic recordings.
-- False-positive and false-negative rates must be measured.
-- Speaker verification and scam-intent detection are separate tasks; they are not provided by the current real/fake audio classifier.
-- Empty placeholder checkpoint files are not trained model weights.
-🧰 Technology Stack
-Layer	Technologies
-Programming Language	Python, JavaScript
-AI / Deep Learning	PyTorch, Hugging Face Transformers
-Audio Processing	SoundFile, NumPy
-Backend	FastAPI, Uvicorn
-Frontend	React, Vite
-Database	MongoDB
-Real-time Communication	WebSocket
-Development Tools	VS Code, Git, GitHub
-API Documentation	FastAPI Swagger UI
+## Run with Docker Compose
 
+Prerequisites: Docker with Compose support and internet access for initial
+model downloads.
 
-📁 Repository Structure
-VoiceShield-AI/
-│
-├── .vscode/
-│
-├── VoiceShield-AI/          # Nested project directory
-│
-├── ai-engine/
-│   ├── checkpoints/
-│   ├── configs/
-│   ├── datasets/
-│   ├── features/
-│   ├── inference/
-│   │   ├── predict.py
-│   │   └── test_deepfake_model.py
-│   ├── models/
-│   │   ├── deepfake_detector/
-│   │   └── scam_detection/
-│   ├── preprocessing/
-│   ├── tests/
-│   ├── training/
-│   └── requirements.txt
-│
-├── backend/
-│   └── app/
-│       ├── core/
-│       ├── database/
-│       ├── realtime/
-│       ├── routes/
-│       └── services/
-│
-├── deployment/
-├── docs/
-├── frontend/
-│   └── src/
-├── realtime/
-├── risk-engine/
-├── scripts/
-├── security/
-│
-├── .env.example
-├── .gitignore
-├── docker-compose.yml
-└── README.md
-This is a high-level view of the repository. Some folders may be expanded as development continues.
-🚀 Getting Started
-Prerequisites
-Install the following before running the project:
-- Python 3.13
-- Node.js and npm
-- MongoDB Community Server or an accessible MongoDB instance
-- Git
-- VS Code or another suitable IDE
-- Internet access for the initial model download
-1. Clone the Repository
-git clone https://github.com/vaibhav708378/VoiceShield-AI.git
-2. Navigate to the Project
-cd VoiceShield-AI
-Run commands from the outer repository directory unless a step explicitly says otherwise.
-3. Configure Environment Variables
-Create or update backend/.env:
-MONGODB_URL=mongodb://localhost:27017
-DATABASE_NAME=voiceshield_ai
-SECRET_KEY=replace-with-a-long-random-secret
-Use a strong, unique secret in your local environment. Never commit .env files, passwords, API keys, tokens, or production credentials.
-4. Set Up the Python Environment
+From the repository root, copy `.env.example` to `.env`. Set unique values for
+`MONGO_ROOT_PASSWORD` and `SECRET_KEY` (at least 32 characters). To generate
+values in PowerShell:
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+Copy the second value into `VOICE_EMBEDDING_KEY` only if you intend to enroll
+speaker profiles. Keep `.env` private; changing this key makes existing
+encrypted profiles unreadable. Do not configure `SPEAKER_MATCH_THRESHOLD`
+until you have calibrated and validated it on consented, representative data.
+
+Start the services:
+
+```powershell
+docker compose up --build
+```
+
+Open `http://localhost:5173`. The API is at `http://localhost:8000`; Swagger
+documentation is at `/docs` and health is at `/health`. Stop with
+`Ctrl+C`, or run `docker compose down` from another terminal. MongoDB data is
+kept in the named `mongodb_data` volume; deleting that volume deletes stored
+accounts and summaries.
+
+## Run locally
+
+Prerequisites: Python 3.13, Node.js/npm, and MongoDB. Configure `backend/.env`
+using `backend/.env.example`; provide a strong `SECRET_KEY`. For speaker
+enrollment also set a generated Fernet `VOICE_EMBEDDING_KEY`.
+
+In PowerShell, from the repository root:
+
+```powershell
 python -m venv .venv
-Activate it on Windows PowerShell:
 .\.venv\Scripts\Activate.ps1
-Install AI engine dependencies:
 python -m pip install -r .\ai-engine\requirements.txt
-PyTorch is also required by the current model integration. Install a compatible build for your operating system and hardware using the official PyTorch installation guide.
-
-If a backend requirements file is available and populated, install it:
 python -m pip install -r .\backend\requirements.txt
-If it is not available or is incomplete, install the backend dependencies specified by the project before starting the server.
-5. Set Up the Frontend
-Open a separate terminal:
-cd frontend
-npm install
-▶️ Running the Application
-Run the backend and frontend in separate terminals.
-Terminal 1 — Backend
-From the repository root:
-cd backend
+```
+
+Start the backend in one terminal:
+
+```powershell
+Set-Location backend
 python -m uvicorn app.main:app --reload
-Backend:
-http://127.0.0.1:8000
-Interactive API documentation:
-http://127.0.0.1:8000/docs
-Alternative API documentation:
-http://127.0.0.1:8000/redoc
-Terminal 2 — Frontend
-cd frontend
+```
+
+Start the frontend in another:
+
+```powershell
+Set-Location frontend
+npm install
 npm run dev
-Open the local Vite URL displayed in the terminal, commonly:
-http://localhost:5173
-The frontend's API and WebSocket functionality requires the backend to be running and correctly configured.
-🧪 Testing the AI Model
-1. Check Model Loading
+```
+
+The local Vite app is usually `http://localhost:5173`. The backend expects
+MongoDB at the URL configured in `backend/.env`. The first inference request
+downloads model files; allow sufficient disk space and time.
+
+## API overview
+
+All `/api` endpoints require a bearer token except registration/login.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/auth/register` | Create an account |
+| `POST` | `/auth/login` | Obtain a 24-hour bearer token |
+| `GET` | `/auth/me` | Read the authenticated account |
+| `POST` | `/api/analyze` | Consent-gated audio analysis; opt into history/ASR |
+| `GET` | `/api/analysis/history` | Read up to 100 saved summaries |
+| `DELETE` | `/api/analysis/history` | Delete the account's saved summaries |
+| `GET` | `/api/alerts` | Read up to 50 saved medium/high heuristic alerts |
+| `GET` | `/api/speakers` | List the account's speaker profiles |
+| `POST` | `/api/speakers/enroll` | Consent-gated encrypted speaker enrollment |
+| `POST` | `/api/speakers/{id}/verify` | Compare consented audio to a profile |
+| `DELETE` | `/api/speakers/{id}` | Delete a speaker profile |
+| `POST` | `/api/realtime/ticket` | Issue a 45-second, single-use stream ticket |
+| WebSocket | `/ws/audio?ticket=...` | Stream consented PCM audio |
+
+Analysis uses `multipart/form-data`: `audio` (file), `consent=true`, and
+optional `save_history`, `include_scam_analysis`, and `speaker_profile_id`.
+The ASR transcript is returned only in the live response and is removed from
+saved history. If a requested profile or optional model cannot be used, the
+corresponding signal is unavailable; an incomplete signal set yields an
+unknown overall risk level.
+
+The WebSocket accepts a JSON `start` message with `consent: true`,
+`format: "pcm_s16le"`, and a supported `sample_rate`, then little-endian PCM
+16-bit binary chunks. Send `{"type":"finish"}` to stop. It processes
+three-second windows, limits streams to five minutes, and doesn't persist
+audio. Speaker and scam signals are not run in stream mode.
+
+## Model evaluation
+
+No labeled benchmark dataset or validated accuracy results are included. Do
+not infer model quality from a successful model load or a smoke test. Prepare
+a private CSV with columns `path,label`, where each label is `real` or `fake`,
+then run:
+
+```powershell
+python .\ai-engine\training\evaluate_model.py D:\private-data\evaluation.csv
+```
+
+The evaluator reports accuracy, precision, recall, F1, a confusion matrix,
+false-positive/negative rates, and inference latency. Keep private recordings
+and their labels out of the repository. Results only describe the supplied
+dataset and require a representative, consented evaluation set.
+
+## Tests and checks
+
 From the repository root:
-python .\ai-engine\inference\test_deepfake_model.py
-2. Run Prediction on an Audio File
-Provide the path to an existing audio recording:
-python .\ai-engine\inference\predict.py "D:\path\to\your\recording.wav"
-Use recordings that you own or have permission to analyze. The supplied file must exist and meet the input requirements of the inference pipeline.
-3. Validate Model Performance
-Before relying on predictions, evaluate the model using a labelled dataset containing both genuine and synthetic speech.
 
-Recommended evaluation metrics:
-- Accuracy
-- Precision
-- Recall
-- F1-score
-- Confusion matrix
-- False-positive rate
-- False-negative rate
-- Inference latency
-🔐 Privacy & Security Principles
-Voice data is sensitive. VoiceShield AI is being developed with the following principles in mind:
-- Obtain informed consent before recording or analyzing someone's voice.
-- Avoid retaining raw audio unless necessary and explicitly authorized.
-- Protect authentication tokens, database credentials, and speaker-related data.
-- Define clear retention and deletion policies.
-- Restrict access to recordings and analysis results.
-- Validate uploaded audio and apply suitable size and format limits.
-- Keep secrets in environment variables, not source code.
-- Treat automated detection as decision support, not a final accusation.
-🗺️ Roadmap
-The following roadmap separates completed development milestones from work that still needs implementation or validation.
-Area	Current status
-Project architecture and module structure	<img src="https://img.shields.io/badge/Structured-In%20Progress-blue" alt="Structured">
-Candidate Wav2Vec2 model download and loading	<img src="https://img.shields.io/badge/Model%20Loading-Completed-success" alt="Completed">
-End-to-end inference on validated audio	<img src="https://img.shields.io/badge/Validation-Pending-orange" alt="Pending">
-Model benchmarking and evaluation	<img src="https://img.shields.io/badge/Evaluation-Pending-orange" alt="Pending">
-FastAPI application and authentication foundation	<img src="https://img.shields.io/badge/Foundation-Developing-blue" alt="Developing">
-MongoDB integration and data lifecycle	<img src="https://img.shields.io/badge/Integration-Developing-blue" alt="Developing">
-React dashboard integration	<img src="https://img.shields.io/badge/Integration-Developing-blue" alt="Developing">
-End-to-end WebSocket audio processing	<img src="https://img.shields.io/badge/Integration-Pending-orange" alt="Pending">
-Consent-based speaker verification	<img src="https://img.shields.io/badge/Planned-Planned-lightgrey" alt="Planned">
-Scam-intent analysis	<img src="https://img.shields.io/badge/Planned-Planned-lightgrey" alt="Planned">
-Explainable risk assessment	<img src="https://img.shields.io/badge/Planned-Planned-lightgrey" alt="Planned">
-Security, privacy, and performance testing	<img src="https://img.shields.io/badge/Planned-Planned-lightgrey" alt="Planned">
+```powershell
+python -m unittest discover -s tests -v
+```
 
+In `frontend/`:
 
-Next Development Priorities
-1. Run inference on valid genuine and synthetic audio samples.
-2. Build a reproducible labelled evaluation dataset.
-3. Measure model performance and document limitations.
-4. Integrate validated inference into the backend audio service.
-5. Connect the frontend to the backend analysis workflow.
-6. Implement and test real-time audio processing.
-7. Develop speaker verification as a separate consent-based feature.
-8. Add contextual scam-intent analysis and explainable risk scoring.
-9. Complete privacy, security, and robustness testing.
-🤝 Contributing
-This repository is part of an ongoing development project. Contributions, suggestions, and constructive feedback are welcome.
-1. Fork the repository.
-2. Create a feature branch.
-3. Make focused changes and add appropriate tests.
-4. Commit your changes with a clear message.
-5. Open a pull request describing the changes.
-Please do not include private recordings, credentials, model secrets, or personal information in commits.
-👨‍💻 Project
-VoiceShield AI
-Smart India Hackathon 2026 — Problem Statement SIH26104
+```powershell
+npm run lint
+npm run build
+```
 
-Developer: Vaibhav Patil
-- GitHub: github.com/vaibhav708378
-- LinkedIn: linkedin.com/in/vaibhav708378
-- Portfolio: vaibhavpatil70.vercel.app
-⚠️ Disclaimer
-VoiceShield AI is an experimental development project. Audio-classification results can be incorrect and may vary across speakers, languages, recording devices, codecs, and environmental conditions.
+## Privacy, security, and limitations
 
-A model prediction is not proof of identity, fraud, or malicious intent. Do not use an unvalidated result as the sole basis for financial, legal, employment, or other high-impact decisions.
-<div align="center">🛡️ Detect. Analyze. Protect.
-Building safer voice interactions through responsible AI.
+- Consent is required before upload analysis and before speaker enrollment.
+- Raw recordings aren't written to the database. Multipart request handling
+  can spool temporary files locally; secure and clear temporary storage.
+- History is off by default. Saved summaries omit transcripts and can be
+  deleted from the dashboard or API.
+- Speaker embeddings are biometric data. They are encrypted with the
+  configured Fernet key; secure and back up that key appropriately.
+- Authentication uses a server secret and MongoDB. Use HTTPS and secure
+  operational controls before exposing this development stack to a network.
+- The deepfake model's raw class score isn't calibrated. A model can be wrong
+  or behave differently across languages, speakers, codecs, and devices.
+- Scam indicators are English phrase heuristics, not scam-intent probabilities.
+- Speaker matching requires local threshold calibration; without a threshold,
+  the result is uncertain and no match is declared.
+- The weighted risk index is a heuristic and requires all three signals to
+  emit a level. Missing/unavailable evidence results in `unknown`.
+- Android support and telephony/call monitoring are not implemented.
 
-⭐ If you find this project interesting, consider giving the repository a star.
-</div>
+See [API documentation](docs/api-documentation.md),
+[system architecture](docs/system-architecture.md), and
+[privacy policy](docs/privacy-policy.md) for additional detail.

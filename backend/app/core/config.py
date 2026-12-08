@@ -40,7 +40,9 @@ class Settings:
         try:
             threshold = float(cls.SPEAKER_MATCH_THRESHOLD)
         except ValueError as exc:
-            raise RuntimeError("SPEAKER_MATCH_THRESHOLD must be a number from 0 to 1.") from exc
+            raise RuntimeError(
+                "SPEAKER_MATCH_THRESHOLD must be a number from 0 to 1."
+            ) from exc
         if not 0 <= threshold <= 1:
             raise RuntimeError("SPEAKER_MATCH_THRESHOLD must be a number from 0 to 1.")
         return threshold

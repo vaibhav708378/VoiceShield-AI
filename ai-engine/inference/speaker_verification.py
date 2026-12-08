@@ -33,6 +33,10 @@ def cosine_similarity(left: list[float], right: list[float]) -> float:
     return float(np.dot(left_vector, right_vector) / denominator)
 
 
+def current_speaker_model_id() -> str:
+    return SPEAKER_MODEL_ID
+
+
 class SpeakerEmbedder:
     def __init__(
         self,

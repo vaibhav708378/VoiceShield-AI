@@ -35,10 +35,10 @@ async def audio_websocket(websocket: WebSocket, ticket: str | None = None):
     await websocket.accept()
 
     try:
-        start = await websocket.receive_json()
+        start = json.loads(await websocket.receive_text())
     except WebSocketDisconnect:
         return
-    except ValueError:
+    except (ValueError, RuntimeError):
         await websocket.close(code=1008, reason="Invalid stream start message.")
         return
 

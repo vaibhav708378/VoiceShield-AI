@@ -47,7 +47,7 @@ def decode_audio(data: bytes) -> DecodedAudio:
             dtype="float32",
             always_2d=False,
         )
-    except (RuntimeError, ValueError, sf.LibsndfileError) as exc:
+    except (OSError, RuntimeError, ValueError) as exc:
         raise AudioInputError("The file is not a supported audio recording.") from exc
 
     return prepare_audio_samples(samples, sample_rate)
@@ -149,7 +149,11 @@ class DeepfakeClassifier:
         for item in raw_scores:
             label = str(item.get("label", "")).strip().lower()
             score = float(item.get("score", float("nan")))
-            if label not in {"real", "fake"} or not math.isfinite(score):
+            if (
+                label not in {"real", "fake"}
+                or not math.isfinite(score)
+                or not 0 <= score <= 1
+            ):
                 raise ModelUnavailableError(
                     "The deepfake model returned an unsupported result."
                 )

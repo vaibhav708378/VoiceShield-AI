@@ -13,8 +13,10 @@ from app.services.biometrics_service import (
     AudioInputError,
     BiometricEncryptionError,
     ModelUnavailableError,
+    SpeakerModelMismatchError,
     create_speaker_embedding,
     encrypt_speaker_embedding,
+    speaker_model_id,
     validate_embedding_encryption,
     verify_speaker_embedding,
 )
@@ -38,7 +40,7 @@ async def _read_consented_audio(audio: UploadFile, consent: bool) -> bytes:
     data = await audio.read(settings.MAX_AUDIO_UPLOAD_BYTES + 1)
     if not data:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="The uploaded audio is empty.",
         )
     if len(data) > settings.MAX_AUDIO_UPLOAD_BYTES:
@@ -83,7 +85,7 @@ async def enroll_speaker(
         ) from exc
     except AudioInputError as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=str(exc),
         ) from exc
 
@@ -97,7 +99,7 @@ async def enroll_speaker(
                 "encrypted_embedding": encrypted,
                 "created_at": now,
                 "consent_recorded_at": now,
-                "model_id": "speechbrain/spkrec-ecapa-voxceleb",
+                "model_id": speaker_model_id(),
             },
         )
     except Exception as exc:
@@ -154,7 +156,7 @@ async def verify_speaker(
         profile = await run_in_threadpool(
             db.speaker_profiles.find_one,
             {"_id": object_id, "user_id": user_id},
-            {"encrypted_embedding": 1},
+            {"encrypted_embedding": 1, "model_id": 1},
         )
     except Exception as exc:
         logger.exception("Could not read speaker profile")
@@ -173,6 +175,7 @@ async def verify_speaker(
             verify_speaker_embedding,
             audio_data,
             profile["encrypted_embedding"],
+            profile.get("model_id"),
         )
         return result
     except ModelUnavailableError as exc:
@@ -189,6 +192,11 @@ async def verify_speaker(
     except BiometricEncryptionError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+    except SpeakerModelMismatchError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
             detail=str(exc),
         ) from exc
 

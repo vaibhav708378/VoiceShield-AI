@@ -5,7 +5,6 @@ from app.services.auth_service import (
     register_user,
     authenticate_user,
     create_access_token,
-    verify_access_token
 )
 from app.database.mongodb import db
 from app.api.dependencies import get_current_user_id

@@ -83,6 +83,7 @@ function AudioMonitor() {
   const [history, setHistory] = useState([]);
   const [historyError, setHistoryError] = useState("");
   const [profiles, setProfiles] = useState([]);
+  const [profileError, setProfileError] = useState("");
   const [profileFile, setProfileFile] = useState(null);
   const [profileName, setProfileName] = useState("My voice");
   const [speakerConsent, setSpeakerConsent] = useState(false);
@@ -102,8 +103,9 @@ function AudioMonitor() {
     try {
       const response = await API.get("/api/speakers");
       setProfiles(response.data);
-    } catch {
-      setProfiles([]);
+      setProfileError("");
+    } catch (requestError) {
+      setProfileError(messageFromError(requestError));
     }
   };
 
@@ -118,10 +120,13 @@ function AudioMonitor() {
       });
     API.get("/api/speakers")
       .then((response) => {
-        if (active) setProfiles(response.data);
+        if (active) {
+          setProfiles(response.data);
+          setProfileError("");
+        }
       })
-      .catch(() => {
-        if (active) setProfiles([]);
+      .catch((requestError) => {
+        if (active) setProfileError(messageFromError(requestError));
       });
     return () => {
       active = false;
@@ -261,7 +266,8 @@ function AudioMonitor() {
           </button>
         </form>
         <p className="fine-print">
-          The uploaded audio is processed in memory and discarded. Results can be wrong.
+          Audio is not saved to your account. Upload handling may use temporary
+          local storage; results can be wrong.
         </p>
         {error && <p className="error-message" role="alert">{error}</p>}
         {result && (
@@ -350,6 +356,7 @@ function AudioMonitor() {
           Verification similarity needs a locally calibrated threshold before it can return a match.
         </p>
         <div className="profile-list">
+          {profileError && <p className="error-message" role="alert">{profileError}</p>}
           {profiles.map((profile) => (
             <div className="profile-row" key={profile.id}>
               <span>{profile.name}</span>
@@ -381,6 +388,14 @@ function AudioMonitor() {
         </p>
         {historyError && <p className="error-message" role="alert">{historyError}</p>}
         <div className="history-list">
+          {history.some((item) => ["high", "medium"].includes(item.risk.risk_level)) && (
+            <div className="alert-banner" role="status">
+              <strong>Review saved risk alerts.</strong>
+              <span>
+                These are model/rule indicators, not verified fraud findings.
+              </span>
+            </div>
+          )}
           {history.map((item) => (
             <article className="history-row" key={item.id}>
               <div>

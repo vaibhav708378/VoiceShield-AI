@@ -359,6 +359,21 @@ summary {
   line-height: 1.5;
 }
 
+.alert-banner {
+  display: grid;
+  gap: 5px;
+  border: 1px solid rgba(240, 178, 89, 0.38);
+  border-radius: 8px;
+  background: rgba(240, 178, 89, 0.08);
+  color: #f0c47f;
+  padding: 12px;
+  font-size: 12px;
+}
+
+.alert-banner span {
+  color: #c1a77a;
+}
+
 .profile-list,
 .history-list,
 .stream-results {

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import API from "../services/api";
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
-const WS_BASE = import.meta.env.VITE_WS_URL || API_BASE.replace(/^http/, "ws");
+const WS_BASE = import.meta.env.VITE_WS_URL
+  || `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}`;
 
 function RealtimeMonitor() {
   const [consent, setConsent] = useState(false);
