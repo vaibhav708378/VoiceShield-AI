@@ -21,6 +21,7 @@ MODEL_ID = os.getenv(
 MODEL_SAMPLE_RATE = 16_000
 MIN_AUDIO_SECONDS = 0.25
 MAX_AUDIO_SECONDS = 60
+MAX_AUDIO_BYTES = 50 * 1024 * 1024
 MAX_INPUT_SAMPLE_RATE = 96_000
 MAX_INPUT_CHANNELS = 2
 MIN_CONFIDENCE = 0.55
@@ -72,6 +73,10 @@ class DecodedAudio:
 def decode_audio(data: bytes) -> DecodedAudio:
     if not data:
         raise AudioInputError("The uploaded audio is empty.")
+    if len(data) > MAX_AUDIO_BYTES:
+        raise AudioInputError(
+            f"Audio files must not exceed {MAX_AUDIO_BYTES // (1024 * 1024)} MiB."
+        )
 
     try:
         with sf.SoundFile(io.BytesIO(data)) as source:

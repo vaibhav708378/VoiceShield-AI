@@ -1,10 +1,11 @@
 import io
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from io import StringIO
 from subprocess import CompletedProcess
-from unittest.mock import Mock
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import numpy as np
 import soundfile as sf
@@ -20,6 +21,7 @@ from inference.audio_analysis import (  # noqa: E402
     decode_audio,
     prepare_audio_samples,
 )
+from inference.predict import predict_audio
 
 
 def make_wav(
@@ -78,6 +80,11 @@ class AudioAnalysisTests(unittest.TestCase):
         with patch("inference.audio_analysis.shutil.which", return_value=None):
             with self.assertRaisesRegex(AudioInputError, "requires FFmpeg"):
                 decode_audio(m4a_header)
+
+    def test_decode_rejects_input_over_memory_limit(self):
+        with patch("inference.audio_analysis.MAX_AUDIO_BYTES", 8):
+            with self.assertRaisesRegex(AudioInputError, "must not exceed"):
+                decode_audio(b"123456789")
 
     def test_m4a_uses_ffmpeg_and_decodes_to_model_format(self):
         m4a_header = b"\x00\x00\x00\x18ftypM4A \x00\x00\x00\x00"
@@ -262,9 +269,10 @@ class AudioAnalysisTests(unittest.TestCase):
 
         self.assertAlmostEqual(result["real_probability"], 0.4)
         self.assertAlmostEqual(result["fake_probability"], 0.6)
-        self.assertLess(result["confidence"], max(
-            chunk["confidence"] for chunk in result["chunk_predictions"]
-        ))
+        self.assertLess(
+            result["confidence"],
+            max(chunk["confidence"] for chunk in result["chunk_predictions"]),
+        )
 
     def test_silence_is_reported_without_loading_or_calling_the_model(self):
         factory = Mock()
@@ -275,6 +283,21 @@ class AudioAnalysisTests(unittest.TestCase):
             classifier.classify(silence)
 
         factory.assert_not_called()
+
+    def test_cli_rejects_oversized_file_before_reading_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            audio_path = Path(directory) / "oversized.wav"
+            audio_path.write_bytes(b"12345")
+            with (
+                patch("inference.predict.MAX_AUDIO_BYTES", 4),
+                patch("sys.stderr", new_callable=StringIO) as stderr,
+                patch("inference.predict.analyze_audio_bytes") as analyze,
+            ):
+                result = predict_audio(str(audio_path))
+
+        self.assertFalse(result)
+        self.assertIn("must not exceed", stderr.getvalue())
+        analyze.assert_not_called()
 
     def test_silent_chunks_are_excluded_but_reported(self):
         samples = np.zeros(20 * 16_000, dtype=np.float32)
