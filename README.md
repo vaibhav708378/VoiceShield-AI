@@ -415,7 +415,10 @@ Provide the path to an existing audio file:
 python .\ai-engine\inference\predict.py "D:\path\to\your\recording.wav"
 ```
 
-Use a valid audio recording that meets the preprocessing requirements.
+Use a valid recording between 0.25 and 60 seconds and no larger than 50 MiB.
+Inference uses overlapping chunks by default (10 seconds, with a 2-second
+overlap); configure `VOICE_AUDIO_CHUNK_SECONDS` and
+`VOICE_AUDIO_CHUNK_OVERLAP_SECONDS` to adjust the windowing.
 
 ### 3. Evaluate Model Performance
 
