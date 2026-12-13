@@ -1,3 +1,5 @@
+import atexit
+
 from pymongo import MongoClient
 from pymongo.errors import PyMongoError
 
@@ -27,3 +29,6 @@ def initialize_mongodb() -> None:
 
 def close_mongodb() -> None:
     client.close()
+
+
+atexit.register(close_mongodb)
