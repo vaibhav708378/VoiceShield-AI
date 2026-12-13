@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+from typing import Any
 
 from passlib.context import CryptContext
 from jose import jwt, JWTError
@@ -14,20 +15,21 @@ pwd_context = CryptContext(
 )
 
 
-def hash_password(password: str):
+def hash_password(password: str) -> str:
     return pwd_context.hash(password)
 
 
-def verify_password(password: str, hashed_password: str):
+def verify_password(password: str, hashed_password: str) -> bool:
     return pwd_context.verify(password, hashed_password)
 
 
-def create_access_token(user_id: str):
-    expire = datetime.now(timezone.utc) + timedelta(hours=24)
-
+def create_access_token(user_id: str) -> str:
+    issued_at = datetime.now(timezone.utc)
     payload = {
+        "sub": user_id,
         "user_id": user_id,
-        "exp": expire
+        "iat": issued_at,
+        "exp": issued_at + timedelta(hours=24),
     }
 
     return jwt.encode(
@@ -37,7 +39,7 @@ def create_access_token(user_id: str):
     )
 
 
-def verify_access_token(token: str):
+def verify_access_token(token: str) -> str | None:
     try:
         payload = jwt.decode(
             token,
@@ -45,20 +47,23 @@ def verify_access_token(token: str):
             algorithms=["HS256"]
         )
 
-        user_id = payload.get("user_id")
-
-        if user_id is None:
+        subject = payload.get("sub")
+        user_id = payload.get("user_id", subject)
+        if (
+            not isinstance(user_id, str)
+            or not user_id
+            or (subject is not None and subject != user_id)
+        ):
             return None
 
         return user_id
 
-    except (JWTError, RuntimeError):
+    except JWTError:
         return None
 
 
-def register_user(name: str, email: str, password: str):
+def register_user(name: str, email: str, password: str) -> str | None:
     email = email.strip().lower()
-    db.users.create_index("email", unique=True)
     existing_user = db.users.find_one({"email": email})
 
     if existing_user:
@@ -79,7 +84,7 @@ def register_user(name: str, email: str, password: str):
     return str(result.inserted_id)
 
 
-def authenticate_user(email: str, password: str):
+def authenticate_user(email: str, password: str) -> dict[str, Any] | None:
     email = email.strip().lower()
     user = db.users.find_one({"email": email})
 

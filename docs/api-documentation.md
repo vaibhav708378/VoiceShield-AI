@@ -133,3 +133,55 @@ endpoint is microphone streaming, not telephone-call monitoring.
 
 `GET /health` checks MongoDB connectivity. It returns 503 when the database
 cannot be reached.
+# Authentication API
+
+All endpoints are served by the FastAPI application. The interactive OpenAPI
+documentation is available at `/docs` when the service is running.
+
+## Configuration and startup
+
+Set `MONGODB_URL`, `DATABASE_NAME`, and a randomly generated `SECRET_KEY` of at
+least 32 characters in `backend/.env` for local development. The backend
+validates security configuration at startup, connects to MongoDB, and creates
+the application collections and indexes. Startup fails with a configuration or
+database error rather than serving authenticated routes without their required
+dependencies.
+
+## `POST /auth/register`
+
+Request JSON:
+
+```json
+{
+  "name": "Example User",
+  "email": "user@example.com",
+  "password": "a-long-password"
+}
+```
+
+Passwords must be between 12 and 128 characters. Email addresses are
+case-normalized for uniqueness. A duplicate email returns `400`.
+
+## `POST /auth/login`
+
+Accepts `email` and `password` as JSON and returns an access token:
+
+```json
+{
+  "message": "Login successful",
+  "access_token": "<JWT>",
+  "token_type": "bearer"
+}
+```
+
+Invalid credentials return `401`. Tokens are signed with HS256, expire after
+24 hours, and should be sent as `Authorization: Bearer <JWT>`.
+
+## `GET /auth/me`
+
+Requires a valid bearer token and returns the authenticated account's ID, name,
+email, and creation time. Invalid or expired tokens return `401`.
+
+The current authentication implementation does not provide token revocation or
+a server-side logout endpoint. Clients should discard their token on logout;
+short-lived tokens and revocation are tracked as follow-up work.

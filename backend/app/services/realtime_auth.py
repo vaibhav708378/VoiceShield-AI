@@ -14,7 +14,6 @@ def _ticket_id(ticket: str) -> str:
 def create_realtime_ticket(user_id: str) -> str:
     ticket = secrets.token_urlsafe(32)
     expires_at = datetime.now(timezone.utc) + timedelta(seconds=TICKET_TTL_SECONDS)
-    db.realtime_tickets.create_index("expires_at", expireAfterSeconds=0)
     db.realtime_tickets.insert_one(
         {
             "_id": _ticket_id(ticket),
