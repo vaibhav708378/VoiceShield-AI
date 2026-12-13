@@ -5,7 +5,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     HF_HOME=/home/voiceshield/.cache/huggingface
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libsndfile1 \
+    && apt-get install -y --no-install-recommends ffmpeg libsndfile1 \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --uid 10001 voiceshield
 

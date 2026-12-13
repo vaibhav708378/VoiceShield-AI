@@ -265,6 +265,26 @@ Install the following tools before starting:
 - Visual Studio Code or another suitable IDE
 - Internet connection for the initial AI model download
 
+### FFmpeg on Windows
+
+FFmpeg is required to decode M4A files and is also used as a fallback for
+compressed formats the installed SoundFile library cannot read. Install it
+from PowerShell:
+
+```powershell
+winget install --id Gyan.FFmpeg.Shared --exact
+```
+
+Open a new PowerShell window and verify it is available on `PATH`:
+
+```powershell
+ffmpeg -version
+```
+
+If WinGet is unavailable, install a Windows FFmpeg build from
+[ffmpeg.org](https://ffmpeg.org/download.html) and add its `bin` directory to
+`PATH`.
+
 ### 1. Clone the Repository
 
 ```bash
@@ -285,7 +305,12 @@ Create a `.env` file inside the `backend` directory.
 MONGODB_URL=mongodb://localhost:27017
 DATABASE_NAME=voiceshield_ai
 SECRET_KEY=your-long-random-secret-key
+VOICE_AUDIO_CHUNK_SECONDS=10
+VOICE_AUDIO_CHUNK_OVERLAP_SECONDS=2
 ```
+
+The chunk settings control inference window size and overlap. Chunks must be at
+least one second; the overlap must leave at least a one-second step.
 
 For production environments, use a strong, unique secret key and secure database credentials.
 

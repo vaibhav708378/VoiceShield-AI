@@ -211,14 +211,14 @@ function AudioMonitor() {
             <p className="eyebrow">01 / AUDIO CLASSIFICATION</p>
             <h2>Analyze a recording</h2>
           </div>
-          <span className="tag tag-ready">WAV / FLAC / OGG</span>
+          <span className="tag tag-ready">WAV / MP3 / FLAC / M4A</span>
         </div>
         <form className="form-stack" onSubmit={analyze}>
           <label>
             Audio file
             <input
               type="file"
-              accept="audio/*,.wav,.flac,.ogg"
+              accept="audio/*,.wav,.mp3,.flac,.m4a"
               onChange={(event) => setFile(event.target.files?.[0] || null)}
               required
             />
@@ -335,7 +335,7 @@ function AudioMonitor() {
             Enrollment recording
             <input
               type="file"
-              accept="audio/*,.wav,.flac,.ogg"
+              accept="audio/*,.wav,.mp3,.flac,.m4a"
               onChange={(event) => setProfileFile(event.target.files?.[0] || null)}
               required
             />

@@ -62,9 +62,15 @@ Send `multipart/form-data`:
 | `include_scam_analysis` | no | Defaults to `false`; requests Whisper ASR and phrase rules |
 | `speaker_profile_id` | no | ID of an owned, consented speaker profile |
 
-Input formats are determined by SoundFile. Audio must be 0.25–60 seconds, at
-no more than 96 kHz and two channels; stereo input is downmixed and audio is
-resampled to 16 kHz.
+WAV, MP3, FLAC, and M4A are supported. SoundFile is used first; FFmpeg decodes
+formats it cannot read, including M4A. Audio must be 0.25–60 seconds, at no
+more than 96 kHz and two channels; stereo input is downmixed and audio is
+resampled to 16 kHz. Digital-silence-only recordings are rejected.
+
+Deepfake inference uses overlapping chunks. Configure `VOICE_AUDIO_CHUNK_SECONDS`
+(default `10`) and `VOICE_AUDIO_CHUNK_OVERLAP_SECONDS` (default `2`) in the
+backend environment. Chunks must be at least one second and overlap must leave
+at least a one-second step.
 
 The response contains `signals.deepfake`, `signals.speaker`, `signals.scam`,
 `risk`, and `retention`. Deepfake `scores` are raw model outputs, not
@@ -73,6 +79,12 @@ uncertain, and overall risk remains `unknown` unless all required signals are
 available. Optional transcript text is returned only in this response. If
 `save_history=true`, the response also includes `analysis_id` and
 `history_saved=true`; the saved record omits transcript and audio bytes.
+
+`signals.deepfake` includes recording-level `real_probability` and
+`fake_probability` score fields, `chunk_predictions`, `duration_seconds`,
+`processing_time_seconds`, and `model_status`. Recording-level scores are a
+duration-weighted arithmetic mean of the chunk scores; they are not calibrated
+real-world probabilities.
 
 Errors include 400 for missing consent, 413 for an oversized upload, 415 for
 an unsupported media type, 422 for invalid audio, 404 for an unknown/unowned
